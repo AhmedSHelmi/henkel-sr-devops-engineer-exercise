@@ -1,0 +1,635 @@
+# Checkov – GitHub Actions workflows + secrets
+2026-11-28 22:51:59,211 [MainThread  ] [WARNI]  Failed to get the checkov mappings and guidelines from https://api0.prismacloud.io/bridgecrew/api/v2/guidelines. Skips using BC_* IDs will not work.
+Traceback (most recent call last):
+  File "/root/.local/lib/python3.13/site-packages/urllib3/connectionpool.py", line 779, in urlopen
+    self._prepare_proxy(conn)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "/root/.local/lib/python3.13/site-packages/urllib3/connectionpool.py", line 1074, in _prepare_proxy
+    conn.connect()
+    ~~~~~~~~~~~~^^
+  File "/root/.local/lib/python3.13/site-packages/urllib3/connection.py", line 844, in connect
+    self._tunnel()
+    ~~~~~~~~~~~~^^
+  File "/usr/local/lib/python3.13/http/client.py", line 1029, in _tunnel
+    raise OSError(f"Tunnel connection failed: {code} {message.strip()}")
+OSError: Tunnel connection failed: 403 Forbidden (agent proxy: no rule or network setting allows this host)
+
+The above exception was the direct cause of the following exception:
+
+urllib3.exceptions.ProxyError: ('Unable to connect to proxy', OSError('Tunnel connection failed: 403 Forbidden (agent proxy: no rule or network setting allows this host)'))
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.13/site-packages/checkov/common/bridgecrew/platform_integration.py", line 1276, in get_public_run_config
+    request = self.http.request("GET", self.guidelines_api_url, headers=headers)  # type:ignore[no-untyped-call]
+  File "/root/.local/lib/python3.13/site-packages/urllib3/_request_methods.py", line 135, in request
+    return self.request_encode_url(
+           ~~~~~~~~~~~~~~~~~~~~~~~^
+        method,
+        ^^^^^^^
+    ...<3 lines>...
+        **urlopen_kw,
+        ^^^^^^^^^^^^^
+    )
+    ^
+  File "/root/.local/lib/python3.13/site-packages/urllib3/_request_methods.py", line 182, in request_encode_url
+    return self.urlopen(method, url, **extra_kw)
+           ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/.local/lib/python3.13/site-packages/urllib3/poolmanager.py", line 673, in urlopen
+    return super().urlopen(method, url, redirect=redirect, **kw)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/.local/lib/python3.13/site-packages/urllib3/poolmanager.py", line 459, in urlopen
+    response = conn.urlopen(method, u.request_uri, **kw)
+  File "/root/.local/lib/python3.13/site-packages/urllib3/connectionpool.py", line 886, in urlopen
+    return self.urlopen(
+           ~~~~~~~~~~~~^
+        method,
+        ^^^^^^^
+    ...<13 lines>...
+        **response_kw,
+        ^^^^^^^^^^^^^^
+    )
+    ^
+  File "/root/.local/lib/python3.13/site-packages/urllib3/connectionpool.py", line 886, in urlopen
+    return self.urlopen(
+           ~~~~~~~~~~~~^
+        method,
+        ^^^^^^^
+    ...<13 lines>...
+        **response_kw,
+        ^^^^^^^^^^^^^^
+    )
+    ^
+  File "/root/.local/lib/python3.13/site-packages/urllib3/connectionpool.py", line 886, in urlopen
+    return self.urlopen(
+           ~~~~~~~~~~~~^
+        method,
+        ^^^^^^^
+    ...<13 lines>...
+        **response_kw,
+        ^^^^^^^^^^^^^^
+    )
+    ^
+  File "/root/.local/lib/python3.13/site-packages/urllib3/connectionpool.py", line 847, in urlopen
+    retries = retries.increment(
+        method, url, error=new_e, _pool=self, _stacktrace=sys.exc_info()[2]
+    )
+  File "/root/.local/lib/python3.13/site-packages/urllib3/util/retry.py", line 555, in increment
+    raise MaxRetryError(_pool, url, reason) from reason  # type: ignore[arg-type]
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+urllib3.exceptions.MaxRetryError: HTTPSConnectionPool(host='api0.prismacloud.io', port=443): Max retries exceeded with url: /bridgecrew/api/v2/guidelines (Caused by ProxyError('Unable to connect to proxy', OSError('Tunnel connection failed: 403 Forbidden (agent proxy: no rule or network setting allows this host)')))
+
+       _               _
+   ___| |__   ___  ___| | _______   __
+  / __| '_ \ / _ \/ __| |/ / _ \ \ / /
+ | (__| | | |  __/ (__|   < (_) \ V /
+  \___|_| |_|\___|\___|_|\_\___/ \_/
+
+By Prisma Cloud | version: 3.4.11 
+
+github_actions scan results:
+
+Passed checks: 180, Failed checks: 0, Skipped checks: 0
+
+Check: CKV_GHA_5: "Found artifact build without evidence of cosign sign execution in pipeline"
+	PASSED for resource: jobs
+	File: /.github/workflows/deploy.yaml:25-113
+Check: CKV_GHA_2: "Ensure run commands are not vulnerable to shell injection"
+	PASSED for resource: jobs(deploy)
+	File: /.github/workflows/deploy.yaml:26-113
+Check: CKV_GHA_6: "Found artifact build without evidence of cosign sbom attestation in pipeline"
+	PASSED for resource: jobs
+	File: /.github/workflows/deploy.yaml:25-113
+Check: CKV_GHA_1: "Ensure ACTIONS_ALLOW_UNSECURE_COMMANDS isn't true on environment variables"
+	PASSED for resource: jobs(deploy)
+	File: /.github/workflows/deploy.yaml:26-113
+Check: CKV_GHA_4: "Suspicious use of netcat with IP address"
+	PASSED for resource: jobs(deploy)
+	File: /.github/workflows/deploy.yaml:26-113
+Check: CKV_GHA_3: "Suspicious use of curl with secrets"
+	PASSED for resource: jobs(deploy)
+	File: /.github/workflows/deploy.yaml:26-113
+Check: CKV_GHA_7: "The build output cannot be affected by user parameters other than the build entry point and the top-level source location. GitHub Actions workflow_dispatch inputs MUST be empty. "
+	PASSED for resource: on(deploy)
+	File: /.github/workflows/deploy.yaml:5-21
+Check: CKV_GHA_2: "Ensure run commands are not vulnerable to shell injection"
+	PASSED for resource: jobs(deploy).steps[1]
+	File: /.github/workflows/deploy.yaml:37-42
+Check: CKV_GHA_2: "Ensure run commands are not vulnerable to shell injection"
+	PASSED for resource: jobs(deploy).steps[2](Render manifests)
+	File: /.github/workflows/deploy.yaml:41-55
+Check: CKV_GHA_2: "Ensure run commands are not vulnerable to shell injection"
+	PASSED for resource: jobs(deploy).steps[3](Checkov on rendered manifests)
+	File: /.github/workflows/deploy.yaml:54-60
+Check: CKV_GHA_2: "Ensure run commands are not vulnerable to shell injection"
+	PASSED for resource: jobs(deploy).steps[4](Azure login (OIDC))
+	File: /.github/workflows/deploy.yaml:59-67
+Check: CKV_GHA_2: "Ensure run commands are not vulnerable to shell injection"
+	PASSED for resource: jobs(deploy).steps[5]
+	File: /.github/workflows/deploy.yaml:66-71
+Check: CKV_GHA_2: "Ensure run commands are not vulnerable to shell injection"
+	PASSED for resource: jobs(deploy).steps[6](Get AKS credentials)
+	File: /.github/workflows/deploy.yaml:70-80
+Check: CKV_GHA_2: "Ensure run commands are not vulnerable to shell injection"
+	PASSED for resource: jobs(deploy).steps[7](Server-side dry run)
+	File: /.github/workflows/deploy.yaml:79-83
+Check: CKV_GHA_2: "Ensure run commands are not vulnerable to shell injection"
+	PASSED for resource: jobs(deploy).steps[8](Apply)
+	File: /.github/workflows/deploy.yaml:82-86
+Check: CKV_GHA_2: "Ensure run commands are not vulnerable to shell injection"
+	PASSED for resource: jobs(deploy).steps[9](Wait for rollout (auto-rollback on failure))
+	File: /.github/workflows/deploy.yaml:85-97
+Check: CKV_GHA_2: "Ensure run commands are not vulnerable to shell injection"
+	PASSED for resource: jobs(deploy).steps[10](Smoke test through the Service)
+	File: /.github/workflows/deploy.yaml:96-113
+Check: CKV_GHA_1: "Ensure ACTIONS_ALLOW_UNSECURE_COMMANDS isn't true on environment variables"
+	PASSED for resource: jobs(deploy).steps[1]
+	File: /.github/workflows/deploy.yaml:37-42
+Check: CKV_GHA_1: "Ensure ACTIONS_ALLOW_UNSECURE_COMMANDS isn't true on environment variables"
+	PASSED for resource: jobs(deploy).steps[2](Render manifests)
+	File: /.github/workflows/deploy.yaml:41-55
+Check: CKV_GHA_1: "Ensure ACTIONS_ALLOW_UNSECURE_COMMANDS isn't true on environment variables"
+	PASSED for resource: jobs(deploy).steps[3](Checkov on rendered manifests)
+	File: /.github/workflows/deploy.yaml:54-60
+Check: CKV_GHA_1: "Ensure ACTIONS_ALLOW_UNSECURE_COMMANDS isn't true on environment variables"
+	PASSED for resource: jobs(deploy).steps[4](Azure login (OIDC))
+	File: /.github/workflows/deploy.yaml:59-67
+Check: CKV_GHA_1: "Ensure ACTIONS_ALLOW_UNSECURE_COMMANDS isn't true on environment variables"
+	PASSED for resource: jobs(deploy).steps[5]
+	File: /.github/workflows/deploy.yaml:66-71
+Check: CKV_GHA_1: "Ensure ACTIONS_ALLOW_UNSECURE_COMMANDS isn't true on environment variables"
+	PASSED for resource: jobs(deploy).steps[6](Get AKS credentials)
+	File: /.github/workflows/deploy.yaml:70-80
+Check: CKV_GHA_1: "Ensure ACTIONS_ALLOW_UNSECURE_COMMANDS isn't true on environment variables"
+	PASSED for resource: jobs(deploy).steps[7](Server-side dry run)
+	File: /.github/workflows/deploy.yaml:79-83
+Check: CKV_GHA_1: "Ensure ACTIONS_ALLOW_UNSECURE_COMMANDS isn't true on environment variables"
+	PASSED for resource: jobs(deploy).steps[8](Apply)
+	File: /.github/workflows/deploy.yaml:82-86
+Check: CKV_GHA_1: "Ensure ACTIONS_ALLOW_UNSECURE_COMMANDS isn't true on environment variables"
+	PASSED for resource: jobs(deploy).steps[9](Wait for rollout (auto-rollback on failure))
+	File: /.github/workflows/deploy.yaml:85-97
+Check: CKV_GHA_1: "Ensure ACTIONS_ALLOW_UNSECURE_COMMANDS isn't true on environment variables"
+	PASSED for resource: jobs(deploy).steps[10](Smoke test through the Service)
+	File: /.github/workflows/deploy.yaml:96-113
+Check: CKV_GHA_4: "Suspicious use of netcat with IP address"
+	PASSED for resource: jobs(deploy).steps[1]
+	File: /.github/workflows/deploy.yaml:37-42
+Check: CKV_GHA_4: "Suspicious use of netcat with IP address"
+	PASSED for resource: jobs(deploy).steps[2](Render manifests)
+	File: /.github/workflows/deploy.yaml:41-55
+Check: CKV_GHA_4: "Suspicious use of netcat with IP address"
+	PASSED for resource: jobs(deploy).steps[3](Checkov on rendered manifests)
+	File: /.github/workflows/deploy.yaml:54-60
+Check: CKV_GHA_4: "Suspicious use of netcat with IP address"
+	PASSED for resource: jobs(deploy).steps[4](Azure login (OIDC))
+	File: /.github/workflows/deploy.yaml:59-67
+Check: CKV_GHA_4: "Suspicious use of netcat with IP address"
+	PASSED for resource: jobs(deploy).steps[5]
+	File: /.github/workflows/deploy.yaml:66-71
+Check: CKV_GHA_4: "Suspicious use of netcat with IP address"
+	PASSED for resource: jobs(deploy).steps[6](Get AKS credentials)
+	File: /.github/workflows/deploy.yaml:70-80
+Check: CKV_GHA_4: "Suspicious use of netcat with IP address"
+	PASSED for resource: jobs(deploy).steps[7](Server-side dry run)
+	File: /.github/workflows/deploy.yaml:79-83
+Check: CKV_GHA_4: "Suspicious use of netcat with IP address"
+	PASSED for resource: jobs(deploy).steps[8](Apply)
+	File: /.github/workflows/deploy.yaml:82-86
+Check: CKV_GHA_4: "Suspicious use of netcat with IP address"
+	PASSED for resource: jobs(deploy).steps[9](Wait for rollout (auto-rollback on failure))
+	File: /.github/workflows/deploy.yaml:85-97
+Check: CKV_GHA_4: "Suspicious use of netcat with IP address"
+	PASSED for resource: jobs(deploy).steps[10](Smoke test through the Service)
+	File: /.github/workflows/deploy.yaml:96-113
+Check: CKV_GHA_3: "Suspicious use of curl with secrets"
+	PASSED for resource: jobs(deploy).steps[1]
+	File: /.github/workflows/deploy.yaml:37-42
+Check: CKV_GHA_3: "Suspicious use of curl with secrets"
+	PASSED for resource: jobs(deploy).steps[2](Render manifests)
+	File: /.github/workflows/deploy.yaml:41-55
+Check: CKV_GHA_3: "Suspicious use of curl with secrets"
+	PASSED for resource: jobs(deploy).steps[3](Checkov on rendered manifests)
+	File: /.github/workflows/deploy.yaml:54-60
+Check: CKV_GHA_3: "Suspicious use of curl with secrets"
+	PASSED for resource: jobs(deploy).steps[4](Azure login (OIDC))
+	File: /.github/workflows/deploy.yaml:59-67
+Check: CKV_GHA_3: "Suspicious use of curl with secrets"
+	PASSED for resource: jobs(deploy).steps[5]
+	File: /.github/workflows/deploy.yaml:66-71
+Check: CKV_GHA_3: "Suspicious use of curl with secrets"
+	PASSED for resource: jobs(deploy).steps[6](Get AKS credentials)
+	File: /.github/workflows/deploy.yaml:70-80
+Check: CKV_GHA_3: "Suspicious use of curl with secrets"
+	PASSED for resource: jobs(deploy).steps[7](Server-side dry run)
+	File: /.github/workflows/deploy.yaml:79-83
+Check: CKV_GHA_3: "Suspicious use of curl with secrets"
+	PASSED for resource: jobs(deploy).steps[8](Apply)
+	File: /.github/workflows/deploy.yaml:82-86
+Check: CKV_GHA_3: "Suspicious use of curl with secrets"
+	PASSED for resource: jobs(deploy).steps[9](Wait for rollout (auto-rollback on failure))
+	File: /.github/workflows/deploy.yaml:85-97
+Check: CKV_GHA_3: "Suspicious use of curl with secrets"
+	PASSED for resource: jobs(deploy).steps[10](Smoke test through the Service)
+	File: /.github/workflows/deploy.yaml:96-113
+Check: CKV_GHA_5: "Found artifact build without evidence of cosign sign execution in pipeline"
+	PASSED for resource: jobs
+	File: /.github/workflows/ci-cd.yaml:25-284
+Check: CKV_GHA_2: "Ensure run commands are not vulnerable to shell injection"
+	PASSED for resource: jobs(test)
+	File: /.github/workflows/ci-cd.yaml:26-54
+Check: CKV_GHA_2: "Ensure run commands are not vulnerable to shell injection"
+	PASSED for resource: jobs(sca)
+	File: /.github/workflows/ci-cd.yaml:54-106
+Check: CKV_GHA_2: "Ensure run commands are not vulnerable to shell injection"
+	PASSED for resource: jobs(iac)
+	File: /.github/workflows/ci-cd.yaml:106-132
+Check: CKV_GHA_2: "Ensure run commands are not vulnerable to shell injection"
+	PASSED for resource: jobs(build)
+	File: /.github/workflows/ci-cd.yaml:132-272
+Check: CKV_GHA_2: "Ensure run commands are not vulnerable to shell injection"
+	PASSED for resource: jobs(deploy-dev)
+	File: /.github/workflows/ci-cd.yaml:272-284
+Check: CKV_GHA_6: "Found artifact build without evidence of cosign sbom attestation in pipeline"
+	PASSED for resource: jobs
+	File: /.github/workflows/ci-cd.yaml:25-284
+Check: CKV_GHA_1: "Ensure ACTIONS_ALLOW_UNSECURE_COMMANDS isn't true on environment variables"
+	PASSED for resource: jobs(test)
+	File: /.github/workflows/ci-cd.yaml:26-54
+Check: CKV_GHA_1: "Ensure ACTIONS_ALLOW_UNSECURE_COMMANDS isn't true on environment variables"
+	PASSED for resource: jobs(sca)
+	File: /.github/workflows/ci-cd.yaml:54-106
+Check: CKV_GHA_1: "Ensure ACTIONS_ALLOW_UNSECURE_COMMANDS isn't true on environment variables"
+	PASSED for resource: jobs(iac)
+	File: /.github/workflows/ci-cd.yaml:106-132
+Check: CKV_GHA_1: "Ensure ACTIONS_ALLOW_UNSECURE_COMMANDS isn't true on environment variables"
+	PASSED for resource: jobs(build)
+	File: /.github/workflows/ci-cd.yaml:132-272
+Check: CKV_GHA_1: "Ensure ACTIONS_ALLOW_UNSECURE_COMMANDS isn't true on environment variables"
+	PASSED for resource: jobs(deploy-dev)
+	File: /.github/workflows/ci-cd.yaml:272-284
+Check: CKV_GHA_4: "Suspicious use of netcat with IP address"
+	PASSED for resource: jobs(test)
+	File: /.github/workflows/ci-cd.yaml:26-54
+Check: CKV_GHA_4: "Suspicious use of netcat with IP address"
+	PASSED for resource: jobs(sca)
+	File: /.github/workflows/ci-cd.yaml:54-106
+Check: CKV_GHA_4: "Suspicious use of netcat with IP address"
+	PASSED for resource: jobs(iac)
+	File: /.github/workflows/ci-cd.yaml:106-132
+Check: CKV_GHA_4: "Suspicious use of netcat with IP address"
+	PASSED for resource: jobs(build)
+	File: /.github/workflows/ci-cd.yaml:132-272
+Check: CKV_GHA_4: "Suspicious use of netcat with IP address"
+	PASSED for resource: jobs(deploy-dev)
+	File: /.github/workflows/ci-cd.yaml:272-284
+Check: CKV_GHA_3: "Suspicious use of curl with secrets"
+	PASSED for resource: jobs(test)
+	File: /.github/workflows/ci-cd.yaml:26-54
+Check: CKV_GHA_3: "Suspicious use of curl with secrets"
+	PASSED for resource: jobs(sca)
+	File: /.github/workflows/ci-cd.yaml:54-106
+Check: CKV_GHA_3: "Suspicious use of curl with secrets"
+	PASSED for resource: jobs(iac)
+	File: /.github/workflows/ci-cd.yaml:106-132
+Check: CKV_GHA_3: "Suspicious use of curl with secrets"
+	PASSED for resource: jobs(build)
+	File: /.github/workflows/ci-cd.yaml:132-272
+Check: CKV_GHA_3: "Suspicious use of curl with secrets"
+	PASSED for resource: jobs(deploy-dev)
+	File: /.github/workflows/ci-cd.yaml:272-284
+Check: CKV_GHA_7: "The build output cannot be affected by user parameters other than the build entry point and the top-level source location. GitHub Actions workflow_dispatch inputs MUST be empty. "
+	PASSED for resource: on(ci-cd)
+	File: /.github/workflows/ci-cd.yaml:4-13
+Check: CKV_GHA_2: "Ensure run commands are not vulnerable to shell injection"
+	PASSED for resource: jobs(test).steps[1]
+	File: /.github/workflows/ci-cd.yaml:32-37
+Check: CKV_GHA_2: "Ensure run commands are not vulnerable to shell injection"
+	PASSED for resource: jobs(test).steps[2]
+	File: /.github/workflows/ci-cd.yaml:36-42
+Check: CKV_GHA_2: "Ensure run commands are not vulnerable to shell injection"
+	PASSED for resource: jobs(test).steps[3](Vet)
+	File: /.github/workflows/ci-cd.yaml:41-45
+Check: CKV_GHA_2: "Ensure run commands are not vulnerable to shell injection"
+	PASSED for resource: jobs(test).steps[4](Test)
+	File: /.github/workflows/ci-cd.yaml:44-50
+Check: CKV_GHA_2: "Ensure run commands are not vulnerable to shell injection"
+	PASSED for resource: jobs(test).steps[5](govulncheck)
+	File: /.github/workflows/ci-cd.yaml:49-54
+Check: CKV_GHA_2: "Ensure run commands are not vulnerable to shell injection"
+	PASSED for resource: jobs(sca).steps[1]
+	File: /.github/workflows/ci-cd.yaml:60-65
+Check: CKV_GHA_2: "Ensure run commands are not vulnerable to shell injection"
+	PASSED for resource: jobs(sca).steps[2](Report (all severities, SARIF))
+	File: /.github/workflows/ci-cd.yaml:64-76
+Check: CKV_GHA_2: "Ensure run commands are not vulnerable to shell injection"
+	PASSED for resource: jobs(sca).steps[3](Gate (fail on fixable HIGH/CRITICAL))
+	File: /.github/workflows/ci-cd.yaml:75-89
+Check: CKV_GHA_2: "Ensure run commands are not vulnerable to shell injection"
+	PASSED for resource: jobs(sca).steps[4](Upload SARIF to code scanning)
+	File: /.github/workflows/ci-cd.yaml:88-99
+Check: CKV_GHA_2: "Ensure run commands are not vulnerable to shell injection"
+	PASSED for resource: jobs(sca).steps[5]
+	File: /.github/workflows/ci-cd.yaml:98-106
+Check: CKV_GHA_2: "Ensure run commands are not vulnerable to shell injection"
+	PASSED for resource: jobs(iac).steps[1]
+	File: /.github/workflows/ci-cd.yaml:109-114
+Check: CKV_GHA_2: "Ensure run commands are not vulnerable to shell injection"
+	PASSED for resource: jobs(iac).steps[2](Install Checkov)
+	File: /.github/workflows/ci-cd.yaml:113-121
+Check: CKV_GHA_2: "Ensure run commands are not vulnerable to shell injection"
+	PASSED for resource: jobs(iac).steps[3](Checkov)
+	File: /.github/workflows/ci-cd.yaml:120-125
+Check: CKV_GHA_2: "Ensure run commands are not vulnerable to shell injection"
+	PASSED for resource: jobs(iac).steps[4]
+	File: /.github/workflows/ci-cd.yaml:124-132
+Check: CKV_GHA_2: "Ensure run commands are not vulnerable to shell injection"
+	PASSED for resource: jobs(build).steps[1]
+	File: /.github/workflows/ci-cd.yaml:143-148
+Check: CKV_GHA_2: "Ensure run commands are not vulnerable to shell injection"
+	PASSED for resource: jobs(build).steps[2](Compute tags)
+	File: /.github/workflows/ci-cd.yaml:147-156
+Check: CKV_GHA_2: "Ensure run commands are not vulnerable to shell injection"
+	PASSED for resource: jobs(build).steps[3]
+	File: /.github/workflows/ci-cd.yaml:155-160
+Check: CKV_GHA_2: "Ensure run commands are not vulnerable to shell injection"
+	PASSED for resource: jobs(build).steps[4](Build)
+	File: /.github/workflows/ci-cd.yaml:159-172
+Check: CKV_GHA_2: "Ensure run commands are not vulnerable to shell injection"
+	PASSED for resource: jobs(build).steps[5](Container smoke test)
+	File: /.github/workflows/ci-cd.yaml:171-191
+Check: CKV_GHA_2: "Ensure run commands are not vulnerable to shell injection"
+	PASSED for resource: jobs(build).steps[6](Report image size)
+	File: /.github/workflows/ci-cd.yaml:190-200
+Check: CKV_GHA_2: "Ensure run commands are not vulnerable to shell injection"
+	PASSED for resource: jobs(build).steps[7](Image scan report (all severities, table + SARIF))
+	File: /.github/workflows/ci-cd.yaml:199-210
+Check: CKV_GHA_2: "Ensure run commands are not vulnerable to shell injection"
+	PASSED for resource: jobs(build).steps[8](SBOM (CycloneDX))
+	File: /.github/workflows/ci-cd.yaml:209-219
+Check: CKV_GHA_2: "Ensure run commands are not vulnerable to shell injection"
+	PASSED for resource: jobs(build).steps[9](Image scan gate (fail on fixable HIGH/CRITICAL))
+	File: /.github/workflows/ci-cd.yaml:218-230
+Check: CKV_GHA_2: "Ensure run commands are not vulnerable to shell injection"
+	PASSED for resource: jobs(build).steps[10](Upload SARIF to code scanning)
+	File: /.github/workflows/ci-cd.yaml:229-238
+Check: CKV_GHA_2: "Ensure run commands are not vulnerable to shell injection"
+	PASSED for resource: jobs(build).steps[11]
+	File: /.github/workflows/ci-cd.yaml:237-247
+Check: CKV_GHA_2: "Ensure run commands are not vulnerable to shell injection"
+	PASSED for resource: jobs(build).steps[12](Azure login (OIDC))
+	File: /.github/workflows/ci-cd.yaml:246-255
+Check: CKV_GHA_2: "Ensure run commands are not vulnerable to shell injection"
+	PASSED for resource: jobs(build).steps[13](Push to ACR)
+	File: /.github/workflows/ci-cd.yaml:254-272
+Check: CKV_GHA_1: "Ensure ACTIONS_ALLOW_UNSECURE_COMMANDS isn't true on environment variables"
+	PASSED for resource: jobs(test).steps[1]
+	File: /.github/workflows/ci-cd.yaml:32-37
+Check: CKV_GHA_1: "Ensure ACTIONS_ALLOW_UNSECURE_COMMANDS isn't true on environment variables"
+	PASSED for resource: jobs(test).steps[2]
+	File: /.github/workflows/ci-cd.yaml:36-42
+Check: CKV_GHA_1: "Ensure ACTIONS_ALLOW_UNSECURE_COMMANDS isn't true on environment variables"
+	PASSED for resource: jobs(test).steps[3](Vet)
+	File: /.github/workflows/ci-cd.yaml:41-45
+Check: CKV_GHA_1: "Ensure ACTIONS_ALLOW_UNSECURE_COMMANDS isn't true on environment variables"
+	PASSED for resource: jobs(test).steps[4](Test)
+	File: /.github/workflows/ci-cd.yaml:44-50
+Check: CKV_GHA_1: "Ensure ACTIONS_ALLOW_UNSECURE_COMMANDS isn't true on environment variables"
+	PASSED for resource: jobs(test).steps[5](govulncheck)
+	File: /.github/workflows/ci-cd.yaml:49-54
+Check: CKV_GHA_1: "Ensure ACTIONS_ALLOW_UNSECURE_COMMANDS isn't true on environment variables"
+	PASSED for resource: jobs(sca).steps[1]
+	File: /.github/workflows/ci-cd.yaml:60-65
+Check: CKV_GHA_1: "Ensure ACTIONS_ALLOW_UNSECURE_COMMANDS isn't true on environment variables"
+	PASSED for resource: jobs(sca).steps[2](Report (all severities, SARIF))
+	File: /.github/workflows/ci-cd.yaml:64-76
+Check: CKV_GHA_1: "Ensure ACTIONS_ALLOW_UNSECURE_COMMANDS isn't true on environment variables"
+	PASSED for resource: jobs(sca).steps[3](Gate (fail on fixable HIGH/CRITICAL))
+	File: /.github/workflows/ci-cd.yaml:75-89
+Check: CKV_GHA_1: "Ensure ACTIONS_ALLOW_UNSECURE_COMMANDS isn't true on environment variables"
+	PASSED for resource: jobs(sca).steps[4](Upload SARIF to code scanning)
+	File: /.github/workflows/ci-cd.yaml:88-99
+Check: CKV_GHA_1: "Ensure ACTIONS_ALLOW_UNSECURE_COMMANDS isn't true on environment variables"
+	PASSED for resource: jobs(sca).steps[5]
+	File: /.github/workflows/ci-cd.yaml:98-106
+Check: CKV_GHA_1: "Ensure ACTIONS_ALLOW_UNSECURE_COMMANDS isn't true on environment variables"
+	PASSED for resource: jobs(iac).steps[1]
+	File: /.github/workflows/ci-cd.yaml:109-114
+Check: CKV_GHA_1: "Ensure ACTIONS_ALLOW_UNSECURE_COMMANDS isn't true on environment variables"
+	PASSED for resource: jobs(iac).steps[2](Install Checkov)
+	File: /.github/workflows/ci-cd.yaml:113-121
+Check: CKV_GHA_1: "Ensure ACTIONS_ALLOW_UNSECURE_COMMANDS isn't true on environment variables"
+	PASSED for resource: jobs(iac).steps[3](Checkov)
+	File: /.github/workflows/ci-cd.yaml:120-125
+Check: CKV_GHA_1: "Ensure ACTIONS_ALLOW_UNSECURE_COMMANDS isn't true on environment variables"
+	PASSED for resource: jobs(iac).steps[4]
+	File: /.github/workflows/ci-cd.yaml:124-132
+Check: CKV_GHA_1: "Ensure ACTIONS_ALLOW_UNSECURE_COMMANDS isn't true on environment variables"
+	PASSED for resource: jobs(build).steps[1]
+	File: /.github/workflows/ci-cd.yaml:143-148
+Check: CKV_GHA_1: "Ensure ACTIONS_ALLOW_UNSECURE_COMMANDS isn't true on environment variables"
+	PASSED for resource: jobs(build).steps[2](Compute tags)
+	File: /.github/workflows/ci-cd.yaml:147-156
+Check: CKV_GHA_1: "Ensure ACTIONS_ALLOW_UNSECURE_COMMANDS isn't true on environment variables"
+	PASSED for resource: jobs(build).steps[3]
+	File: /.github/workflows/ci-cd.yaml:155-160
+Check: CKV_GHA_1: "Ensure ACTIONS_ALLOW_UNSECURE_COMMANDS isn't true on environment variables"
+	PASSED for resource: jobs(build).steps[4](Build)
+	File: /.github/workflows/ci-cd.yaml:159-172
+Check: CKV_GHA_1: "Ensure ACTIONS_ALLOW_UNSECURE_COMMANDS isn't true on environment variables"
+	PASSED for resource: jobs(build).steps[5](Container smoke test)
+	File: /.github/workflows/ci-cd.yaml:171-191
+Check: CKV_GHA_1: "Ensure ACTIONS_ALLOW_UNSECURE_COMMANDS isn't true on environment variables"
+	PASSED for resource: jobs(build).steps[6](Report image size)
+	File: /.github/workflows/ci-cd.yaml:190-200
+Check: CKV_GHA_1: "Ensure ACTIONS_ALLOW_UNSECURE_COMMANDS isn't true on environment variables"
+	PASSED for resource: jobs(build).steps[7](Image scan report (all severities, table + SARIF))
+	File: /.github/workflows/ci-cd.yaml:199-210
+Check: CKV_GHA_1: "Ensure ACTIONS_ALLOW_UNSECURE_COMMANDS isn't true on environment variables"
+	PASSED for resource: jobs(build).steps[8](SBOM (CycloneDX))
+	File: /.github/workflows/ci-cd.yaml:209-219
+Check: CKV_GHA_1: "Ensure ACTIONS_ALLOW_UNSECURE_COMMANDS isn't true on environment variables"
+	PASSED for resource: jobs(build).steps[9](Image scan gate (fail on fixable HIGH/CRITICAL))
+	File: /.github/workflows/ci-cd.yaml:218-230
+Check: CKV_GHA_1: "Ensure ACTIONS_ALLOW_UNSECURE_COMMANDS isn't true on environment variables"
+	PASSED for resource: jobs(build).steps[10](Upload SARIF to code scanning)
+	File: /.github/workflows/ci-cd.yaml:229-238
+Check: CKV_GHA_1: "Ensure ACTIONS_ALLOW_UNSECURE_COMMANDS isn't true on environment variables"
+	PASSED for resource: jobs(build).steps[11]
+	File: /.github/workflows/ci-cd.yaml:237-247
+Check: CKV_GHA_1: "Ensure ACTIONS_ALLOW_UNSECURE_COMMANDS isn't true on environment variables"
+	PASSED for resource: jobs(build).steps[12](Azure login (OIDC))
+	File: /.github/workflows/ci-cd.yaml:246-255
+Check: CKV_GHA_1: "Ensure ACTIONS_ALLOW_UNSECURE_COMMANDS isn't true on environment variables"
+	PASSED for resource: jobs(build).steps[13](Push to ACR)
+	File: /.github/workflows/ci-cd.yaml:254-272
+Check: CKV_GHA_4: "Suspicious use of netcat with IP address"
+	PASSED for resource: jobs(test).steps[1]
+	File: /.github/workflows/ci-cd.yaml:32-37
+Check: CKV_GHA_4: "Suspicious use of netcat with IP address"
+	PASSED for resource: jobs(test).steps[2]
+	File: /.github/workflows/ci-cd.yaml:36-42
+Check: CKV_GHA_4: "Suspicious use of netcat with IP address"
+	PASSED for resource: jobs(test).steps[3](Vet)
+	File: /.github/workflows/ci-cd.yaml:41-45
+Check: CKV_GHA_4: "Suspicious use of netcat with IP address"
+	PASSED for resource: jobs(test).steps[4](Test)
+	File: /.github/workflows/ci-cd.yaml:44-50
+Check: CKV_GHA_4: "Suspicious use of netcat with IP address"
+	PASSED for resource: jobs(test).steps[5](govulncheck)
+	File: /.github/workflows/ci-cd.yaml:49-54
+Check: CKV_GHA_4: "Suspicious use of netcat with IP address"
+	PASSED for resource: jobs(sca).steps[1]
+	File: /.github/workflows/ci-cd.yaml:60-65
+Check: CKV_GHA_4: "Suspicious use of netcat with IP address"
+	PASSED for resource: jobs(sca).steps[2](Report (all severities, SARIF))
+	File: /.github/workflows/ci-cd.yaml:64-76
+Check: CKV_GHA_4: "Suspicious use of netcat with IP address"
+	PASSED for resource: jobs(sca).steps[3](Gate (fail on fixable HIGH/CRITICAL))
+	File: /.github/workflows/ci-cd.yaml:75-89
+Check: CKV_GHA_4: "Suspicious use of netcat with IP address"
+	PASSED for resource: jobs(sca).steps[4](Upload SARIF to code scanning)
+	File: /.github/workflows/ci-cd.yaml:88-99
+Check: CKV_GHA_4: "Suspicious use of netcat with IP address"
+	PASSED for resource: jobs(sca).steps[5]
+	File: /.github/workflows/ci-cd.yaml:98-106
+Check: CKV_GHA_4: "Suspicious use of netcat with IP address"
+	PASSED for resource: jobs(iac).steps[1]
+	File: /.github/workflows/ci-cd.yaml:109-114
+Check: CKV_GHA_4: "Suspicious use of netcat with IP address"
+	PASSED for resource: jobs(iac).steps[2](Install Checkov)
+	File: /.github/workflows/ci-cd.yaml:113-121
+Check: CKV_GHA_4: "Suspicious use of netcat with IP address"
+	PASSED for resource: jobs(iac).steps[3](Checkov)
+	File: /.github/workflows/ci-cd.yaml:120-125
+Check: CKV_GHA_4: "Suspicious use of netcat with IP address"
+	PASSED for resource: jobs(iac).steps[4]
+	File: /.github/workflows/ci-cd.yaml:124-132
+Check: CKV_GHA_4: "Suspicious use of netcat with IP address"
+	PASSED for resource: jobs(build).steps[1]
+	File: /.github/workflows/ci-cd.yaml:143-148
+Check: CKV_GHA_4: "Suspicious use of netcat with IP address"
+	PASSED for resource: jobs(build).steps[2](Compute tags)
+	File: /.github/workflows/ci-cd.yaml:147-156
+Check: CKV_GHA_4: "Suspicious use of netcat with IP address"
+	PASSED for resource: jobs(build).steps[3]
+	File: /.github/workflows/ci-cd.yaml:155-160
+Check: CKV_GHA_4: "Suspicious use of netcat with IP address"
+	PASSED for resource: jobs(build).steps[4](Build)
+	File: /.github/workflows/ci-cd.yaml:159-172
+Check: CKV_GHA_4: "Suspicious use of netcat with IP address"
+	PASSED for resource: jobs(build).steps[5](Container smoke test)
+	File: /.github/workflows/ci-cd.yaml:171-191
+Check: CKV_GHA_4: "Suspicious use of netcat with IP address"
+	PASSED for resource: jobs(build).steps[6](Report image size)
+	File: /.github/workflows/ci-cd.yaml:190-200
+Check: CKV_GHA_4: "Suspicious use of netcat with IP address"
+	PASSED for resource: jobs(build).steps[7](Image scan report (all severities, table + SARIF))
+	File: /.github/workflows/ci-cd.yaml:199-210
+Check: CKV_GHA_4: "Suspicious use of netcat with IP address"
+	PASSED for resource: jobs(build).steps[8](SBOM (CycloneDX))
+	File: /.github/workflows/ci-cd.yaml:209-219
+Check: CKV_GHA_4: "Suspicious use of netcat with IP address"
+	PASSED for resource: jobs(build).steps[9](Image scan gate (fail on fixable HIGH/CRITICAL))
+	File: /.github/workflows/ci-cd.yaml:218-230
+Check: CKV_GHA_4: "Suspicious use of netcat with IP address"
+	PASSED for resource: jobs(build).steps[10](Upload SARIF to code scanning)
+	File: /.github/workflows/ci-cd.yaml:229-238
+Check: CKV_GHA_4: "Suspicious use of netcat with IP address"
+	PASSED for resource: jobs(build).steps[11]
+	File: /.github/workflows/ci-cd.yaml:237-247
+Check: CKV_GHA_4: "Suspicious use of netcat with IP address"
+	PASSED for resource: jobs(build).steps[12](Azure login (OIDC))
+	File: /.github/workflows/ci-cd.yaml:246-255
+Check: CKV_GHA_4: "Suspicious use of netcat with IP address"
+	PASSED for resource: jobs(build).steps[13](Push to ACR)
+	File: /.github/workflows/ci-cd.yaml:254-272
+Check: CKV_GHA_3: "Suspicious use of curl with secrets"
+	PASSED for resource: jobs(test).steps[1]
+	File: /.github/workflows/ci-cd.yaml:32-37
+Check: CKV_GHA_3: "Suspicious use of curl with secrets"
+	PASSED for resource: jobs(test).steps[2]
+	File: /.github/workflows/ci-cd.yaml:36-42
+Check: CKV_GHA_3: "Suspicious use of curl with secrets"
+	PASSED for resource: jobs(test).steps[3](Vet)
+	File: /.github/workflows/ci-cd.yaml:41-45
+Check: CKV_GHA_3: "Suspicious use of curl with secrets"
+	PASSED for resource: jobs(test).steps[4](Test)
+	File: /.github/workflows/ci-cd.yaml:44-50
+Check: CKV_GHA_3: "Suspicious use of curl with secrets"
+	PASSED for resource: jobs(test).steps[5](govulncheck)
+	File: /.github/workflows/ci-cd.yaml:49-54
+Check: CKV_GHA_3: "Suspicious use of curl with secrets"
+	PASSED for resource: jobs(sca).steps[1]
+	File: /.github/workflows/ci-cd.yaml:60-65
+Check: CKV_GHA_3: "Suspicious use of curl with secrets"
+	PASSED for resource: jobs(sca).steps[2](Report (all severities, SARIF))
+	File: /.github/workflows/ci-cd.yaml:64-76
+Check: CKV_GHA_3: "Suspicious use of curl with secrets"
+	PASSED for resource: jobs(sca).steps[3](Gate (fail on fixable HIGH/CRITICAL))
+	File: /.github/workflows/ci-cd.yaml:75-89
+Check: CKV_GHA_3: "Suspicious use of curl with secrets"
+	PASSED for resource: jobs(sca).steps[4](Upload SARIF to code scanning)
+	File: /.github/workflows/ci-cd.yaml:88-99
+Check: CKV_GHA_3: "Suspicious use of curl with secrets"
+	PASSED for resource: jobs(sca).steps[5]
+	File: /.github/workflows/ci-cd.yaml:98-106
+Check: CKV_GHA_3: "Suspicious use of curl with secrets"
+	PASSED for resource: jobs(iac).steps[1]
+	File: /.github/workflows/ci-cd.yaml:109-114
+Check: CKV_GHA_3: "Suspicious use of curl with secrets"
+	PASSED for resource: jobs(iac).steps[2](Install Checkov)
+	File: /.github/workflows/ci-cd.yaml:113-121
+Check: CKV_GHA_3: "Suspicious use of curl with secrets"
+	PASSED for resource: jobs(iac).steps[3](Checkov)
+	File: /.github/workflows/ci-cd.yaml:120-125
+Check: CKV_GHA_3: "Suspicious use of curl with secrets"
+	PASSED for resource: jobs(iac).steps[4]
+	File: /.github/workflows/ci-cd.yaml:124-132
+Check: CKV_GHA_3: "Suspicious use of curl with secrets"
+	PASSED for resource: jobs(build).steps[1]
+	File: /.github/workflows/ci-cd.yaml:143-148
+Check: CKV_GHA_3: "Suspicious use of curl with secrets"
+	PASSED for resource: jobs(build).steps[2](Compute tags)
+	File: /.github/workflows/ci-cd.yaml:147-156
+Check: CKV_GHA_3: "Suspicious use of curl with secrets"
+	PASSED for resource: jobs(build).steps[3]
+	File: /.github/workflows/ci-cd.yaml:155-160
+Check: CKV_GHA_3: "Suspicious use of curl with secrets"
+	PASSED for resource: jobs(build).steps[4](Build)
+	File: /.github/workflows/ci-cd.yaml:159-172
+Check: CKV_GHA_3: "Suspicious use of curl with secrets"
+	PASSED for resource: jobs(build).steps[5](Container smoke test)
+	File: /.github/workflows/ci-cd.yaml:171-191
+Check: CKV_GHA_3: "Suspicious use of curl with secrets"
+	PASSED for resource: jobs(build).steps[6](Report image size)
+	File: /.github/workflows/ci-cd.yaml:190-200
+Check: CKV_GHA_3: "Suspicious use of curl with secrets"
+	PASSED for resource: jobs(build).steps[7](Image scan report (all severities, table + SARIF))
+	File: /.github/workflows/ci-cd.yaml:199-210
+Check: CKV_GHA_3: "Suspicious use of curl with secrets"
+	PASSED for resource: jobs(build).steps[8](SBOM (CycloneDX))
+	File: /.github/workflows/ci-cd.yaml:209-219
+Check: CKV_GHA_3: "Suspicious use of curl with secrets"
+	PASSED for resource: jobs(build).steps[9](Image scan gate (fail on fixable HIGH/CRITICAL))
+	File: /.github/workflows/ci-cd.yaml:218-230
+Check: CKV_GHA_3: "Suspicious use of curl with secrets"
+	PASSED for resource: jobs(build).steps[10](Upload SARIF to code scanning)
+	File: /.github/workflows/ci-cd.yaml:229-238
+Check: CKV_GHA_3: "Suspicious use of curl with secrets"
+	PASSED for resource: jobs(build).steps[11]
+	File: /.github/workflows/ci-cd.yaml:237-247
+Check: CKV_GHA_3: "Suspicious use of curl with secrets"
+	PASSED for resource: jobs(build).steps[12](Azure login (OIDC))
+	File: /.github/workflows/ci-cd.yaml:246-255
+Check: CKV_GHA_3: "Suspicious use of curl with secrets"
+	PASSED for resource: jobs(build).steps[13](Push to ACR)
+	File: /.github/workflows/ci-cd.yaml:254-272
+Check: CKV2_GHA_1: "Ensure top-level permissions are not set to write-all"
+	PASSED for resource: on(deploy)
+	File: /.github/workflows/deploy.yaml:21-25
+Check: CKV2_GHA_1: "Ensure top-level permissions are not set to write-all"
+	PASSED for resource: on(ci-cd)
+	File: /.github/workflows/ci-cd.yaml:13-16
+

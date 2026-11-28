@@ -1,0 +1,28 @@
+# Default deny for everything in the namespace, then allow only what the
+# app needs. Enforced by Cilium (network_policy = "cilium" in Terraform).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-all
+spec:
+  podSelector: {}
+  policyTypes: ["Ingress", "Egress"]
+---
+# The app only receives HTTP on 8080. It makes no outbound calls (not even
+# DNS), so egress stays fully denied. Probes come from the kubelet on the
+# node and port-forward goes through the kubelet too, so neither is blocked.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: platform-exercise-allow-http
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: platform-exercise
+  policyTypes: ["Ingress"]
+  ingress:
+    - ports:
+        - protocol: TCP
+          port: 8080
+      # A future ingress controller would be allowed here with a
+      # namespaceSelector instead of allowing any source.

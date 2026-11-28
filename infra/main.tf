@@ -29,7 +29,16 @@ resource "azurerm_resource_group" "this" {
 # ---- Container registry ------------------------------------------------------
 
 resource "azurerm_container_registry" "this" {
-  name                = "acr${var.project}${var.environment}${random_string.suffix.result}"
+  # Accepted for the PoC – these need the Premium SKU (~10x Basic cost):
+  #checkov:skip=CKV_AZURE_139:Public network access; private endpoint needs Premium + self-hosted runners
+  #checkov:skip=CKV_AZURE_233:Zone redundancy is Premium-only; not needed for dev
+  #checkov:skip=CKV_AZURE_237:Dedicated data endpoints are Premium-only
+  #checkov:skip=CKV_AZURE_165:Geo-replication is Premium-only; single-region deployment
+  #checkov:skip=CKV_AZURE_167:Retention policy is Premium-only; untagged manifests are rare (deploy by digest)
+  #checkov:skip=CKV_AZURE_164:Content trust is Premium-only and being retired; image signing (cosign) listed as follow-up
+  #checkov:skip=CKV_AZURE_166:Quarantine is Premium-only; the pipeline scans before push instead
+  #checkov:skip=CKV_AZURE_163:Defender for Containers is a paid plan; the pipeline gates on Trivy instead
+  name               = "acr${var.project}${var.environment}${random_string.suffix.result}"
   resource_group_name = azurerm_resource_group.this.name
   location            = azurerm_resource_group.this.location
   sku                 = var.acr_sku
@@ -43,7 +52,15 @@ resource "azurerm_container_registry" "this" {
 # ---- AKS ---------------------------------------------------------------------
 
 resource "azurerm_kubernetes_cluster" "this" {
-  name                = "aks-${local.name}"
+  #checkov:skip=CKV_AZURE_115:Private cluster needs self-hosted runners; mitigated by Entra-only auth and no local accounts
+  #checkov:skip=CKV_AZURE_170:Paid control plane SLA is not needed for a dev PoC
+  #checkov:skip=CKV_AZURE_117:Customer-managed disk keys add Key Vault + DES; platform-managed encryption is on by default
+  #checkov:skip=CKV_AZURE_227:Encryption at host needs a subscription feature registration; listed as follow-up
+  #checkov:skip=CKV_AZURE_226:Standard_B2s cache is too small for ephemeral OS disks
+  #checkov:skip=CKV_AZURE_232:A separate user node pool doubles node cost; single pool for the PoC
+  #checkov:skip=CKV_AZURE_4:Azure Monitor (Log Analytics) costs; observability is designed in Section 4
+  #checkov:skip=CKV_AZURE_172:Secrets Store CSI driver not used: the app has no secrets
+  name               = "aks-${local.name}"
   resource_group_name = azurerm_resource_group.this.name
   location            = azurerm_resource_group.this.location
   dns_prefix          = "aks-${local.name}"
@@ -62,6 +79,10 @@ resource "azurerm_kubernetes_cluster" "this" {
     azure_rbac_enabled = true
   }
 
+  # Azure Policy add-on (free): audits/enforces pod security baselines at
+  # admission, in addition to the namespace Pod Security labels.
+  azure_policy_enabled = true
+
   # Prepares the cluster for workload identity (pods using managed identities).
   oidc_issuer_enabled       = true
   workload_identity_enabled = true
@@ -78,6 +99,7 @@ resource "azurerm_kubernetes_cluster" "this" {
     vm_size                     = var.node_vm_size
     node_count                  = var.node_count
     temporary_name_for_rotation = "systemtmp"
+    max_pods                    = 110 # explicit; overlay does not consume VNet IPs per pod
 
     upgrade_settings {
       max_surge = "10%"

@@ -1,0 +1,202 @@
+# Checkov – Terraform (infra/)
+# 2026-11-28T20:51:49Z, checkov 3.4.11
+2026-11-28 22:51:52,509 [MainThread  ] [WARNI]  Failed to get the checkov mappings and guidelines from https://api0.prismacloud.io/bridgecrew/api/v2/guidelines. Skips using BC_* IDs will not work.
+Traceback (most recent call last):
+  File "/root/.local/lib/python3.13/site-packages/urllib3/connectionpool.py", line 779, in urlopen
+    self._prepare_proxy(conn)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "/root/.local/lib/python3.13/site-packages/urllib3/connectionpool.py", line 1074, in _prepare_proxy
+    conn.connect()
+    ~~~~~~~~~~~~^^
+  File "/root/.local/lib/python3.13/site-packages/urllib3/connection.py", line 844, in connect
+    self._tunnel()
+    ~~~~~~~~~~~~^^
+  File "/usr/local/lib/python3.13/http/client.py", line 1029, in _tunnel
+    raise OSError(f"Tunnel connection failed: {code} {message.strip()}")
+OSError: Tunnel connection failed: 403 Forbidden (agent proxy: no rule or network setting allows this host)
+
+The above exception was the direct cause of the following exception:
+
+urllib3.exceptions.ProxyError: ('Unable to connect to proxy', OSError('Tunnel connection failed: 403 Forbidden (agent proxy: no rule or network setting allows this host)'))
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.13/site-packages/checkov/common/bridgecrew/platform_integration.py", line 1276, in get_public_run_config
+    request = self.http.request("GET", self.guidelines_api_url, headers=headers)  # type:ignore[no-untyped-call]
+  File "/root/.local/lib/python3.13/site-packages/urllib3/_request_methods.py", line 135, in request
+    return self.request_encode_url(
+           ~~~~~~~~~~~~~~~~~~~~~~~^
+        method,
+        ^^^^^^^
+    ...<3 lines>...
+        **urlopen_kw,
+        ^^^^^^^^^^^^^
+    )
+    ^
+  File "/root/.local/lib/python3.13/site-packages/urllib3/_request_methods.py", line 182, in request_encode_url
+    return self.urlopen(method, url, **extra_kw)
+           ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/.local/lib/python3.13/site-packages/urllib3/poolmanager.py", line 673, in urlopen
+    return super().urlopen(method, url, redirect=redirect, **kw)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/.local/lib/python3.13/site-packages/urllib3/poolmanager.py", line 459, in urlopen
+    response = conn.urlopen(method, u.request_uri, **kw)
+  File "/root/.local/lib/python3.13/site-packages/urllib3/connectionpool.py", line 886, in urlopen
+    return self.urlopen(
+           ~~~~~~~~~~~~^
+        method,
+        ^^^^^^^
+    ...<13 lines>...
+        **response_kw,
+        ^^^^^^^^^^^^^^
+    )
+    ^
+  File "/root/.local/lib/python3.13/site-packages/urllib3/connectionpool.py", line 886, in urlopen
+    return self.urlopen(
+           ~~~~~~~~~~~~^
+        method,
+        ^^^^^^^
+    ...<13 lines>...
+        **response_kw,
+        ^^^^^^^^^^^^^^
+    )
+    ^
+  File "/root/.local/lib/python3.13/site-packages/urllib3/connectionpool.py", line 886, in urlopen
+    return self.urlopen(
+           ~~~~~~~~~~~~^
+        method,
+        ^^^^^^^
+    ...<13 lines>...
+        **response_kw,
+        ^^^^^^^^^^^^^^
+    )
+    ^
+  File "/root/.local/lib/python3.13/site-packages/urllib3/connectionpool.py", line 847, in urlopen
+    retries = retries.increment(
+        method, url, error=new_e, _pool=self, _stacktrace=sys.exc_info()[2]
+    )
+  File "/root/.local/lib/python3.13/site-packages/urllib3/util/retry.py", line 555, in increment
+    raise MaxRetryError(_pool, url, reason) from reason  # type: ignore[arg-type]
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+urllib3.exceptions.MaxRetryError: HTTPSConnectionPool(host='api0.prismacloud.io', port=443): Max retries exceeded with url: /bridgecrew/api/v2/guidelines (Caused by ProxyError('Unable to connect to proxy', OSError('Tunnel connection failed: 403 Forbidden (agent proxy: no rule or network setting allows this host)')))
+
+       _               _
+   ___| |__   ___  ___| | _______   __
+  / __| '_ \ / _ \/ __| |/ / _ \ \ / /
+ | (__| | | |  __/ (__|   < (_) \ V /
+  \___|_| |_|\___|\___|_|\_\___/ \_/
+
+By Prisma Cloud | version: 3.4.11 
+
+terraform scan results:
+
+Passed checks: 14, Failed checks: 0, Skipped checks: 16
+
+Check: CKV_AZURE_137: "Ensure ACR admin account is disabled"
+	PASSED for resource: azurerm_container_registry.this
+	File: /main.tf:31-50
+Check: CKV_AZURE_138: "Ensures that ACR disables anonymous pulling of images"
+	PASSED for resource: azurerm_container_registry.this
+	File: /main.tf:31-50
+Check: CKV_AZURE_171: "Ensure AKS cluster upgrade channel is chosen"
+	PASSED for resource: azurerm_kubernetes_cluster.this
+	File: /main.tf:54-125
+Check: CKV_AZURE_141: "Ensure AKS local admin account is disabled"
+	PASSED for resource: azurerm_kubernetes_cluster.this
+	File: /main.tf:54-125
+Check: CKV_AZURE_246: "Ensure Azure AKS cluster HTTP application routing is disabled"
+	PASSED for resource: azurerm_kubernetes_cluster.this
+	File: /main.tf:54-125
+Check: CKV_AZURE_8: "Ensure Kubernetes Dashboard is disabled"
+	PASSED for resource: azurerm_kubernetes_cluster.this
+	File: /main.tf:54-125
+Check: CKV_AZURE_168: "Ensure Azure Kubernetes Cluster (AKS) nodes should use a minimum number of 50 pods."
+	PASSED for resource: azurerm_kubernetes_cluster.this
+	File: /main.tf:54-125
+Check: CKV_AZURE_143: "Ensure AKS cluster nodes do not have public IP addresses"
+	PASSED for resource: azurerm_kubernetes_cluster.this
+	File: /main.tf:54-125
+Check: CKV_AZURE_5: "Ensure RBAC is enabled on AKS clusters"
+	PASSED for resource: azurerm_kubernetes_cluster.this
+	File: /main.tf:54-125
+Check: CKV_AZURE_116: "Ensure that AKS uses Azure Policies Add-on"
+	PASSED for resource: azurerm_kubernetes_cluster.this
+	File: /main.tf:54-125
+Check: CKV_AZURE_7: "Ensure AKS cluster has Network Policy configured"
+	PASSED for resource: azurerm_kubernetes_cluster.this
+	File: /main.tf:54-125
+Check: CKV_AZURE_6: "Ensure AKS has an API Server Authorized IP Ranges enabled"
+	PASSED for resource: azurerm_kubernetes_cluster.this
+	File: /main.tf:54-125
+Check: CKV_AZURE_169: "Ensure Azure Kubernetes Cluster (AKS) nodes use scale sets"
+	PASSED for resource: azurerm_kubernetes_cluster.this
+	File: /main.tf:54-125
+Check: CKV2_AZURE_29: "Ensure AKS cluster has Azure CNI networking enabled"
+	PASSED for resource: azurerm_kubernetes_cluster.this
+	File: /main.tf:54-125
+Check: CKV_AZURE_233: "Ensure Azure Container Registry (ACR) is zone redundant"
+	SKIPPED for resource: azurerm_container_registry.this
+	Suppress comment: Zone redundancy is Premium-only; not needed for dev
+	File: /main.tf:31-50
+Check: CKV_AZURE_237: "Ensure dedicated data endpoints are enabled."
+	SKIPPED for resource: azurerm_container_registry.this
+	Suppress comment: Dedicated data endpoints are Premium-only
+	File: /main.tf:31-50
+Check: CKV_AZURE_164: "Ensures that ACR uses signed/trusted images"
+	SKIPPED for resource: azurerm_container_registry.this
+	Suppress comment: Content trust is Premium-only and being retired; image signing (cosign) listed as follow-up
+	File: /main.tf:31-50
+Check: CKV_AZURE_165: "Ensure geo-replicated container registries to match multi-region container deployments."
+	SKIPPED for resource: azurerm_container_registry.this
+	Suppress comment: Geo-replication is Premium-only; single-region deployment
+	File: /main.tf:31-50
+Check: CKV_AZURE_166: "Ensure container image quarantine, scan, and mark images verified"
+	SKIPPED for resource: azurerm_container_registry.this
+	Suppress comment: Quarantine is Premium-only; the pipeline scans before push instead
+	File: /main.tf:31-50
+Check: CKV_AZURE_139: "Ensure ACR set to disable public networking"
+	SKIPPED for resource: azurerm_container_registry.this
+	Suppress comment: Public network access; private endpoint needs Premium + self-hosted runners
+	File: /main.tf:31-50
+Check: CKV_AZURE_167: "Ensure a retention policy is set to cleanup untagged manifests."
+	SKIPPED for resource: azurerm_container_registry.this
+	Suppress comment: Retention policy is Premium-only; untagged manifests are rare (deploy by digest)
+	File: /main.tf:31-50
+Check: CKV_AZURE_163: "Enable vulnerability scanning for container images."
+	SKIPPED for resource: azurerm_container_registry.this
+	Suppress comment: Defender for Containers is a paid plan; the pipeline gates on Trivy instead
+	File: /main.tf:31-50
+Check: CKV_AZURE_226: "Ensure ephemeral disks are used for OS disks"
+	SKIPPED for resource: azurerm_kubernetes_cluster.this
+	Suppress comment: Standard_B2s cache is too small for ephemeral OS disks
+	File: /main.tf:54-125
+Check: CKV_AZURE_117: "Ensure that AKS uses disk encryption set"
+	SKIPPED for resource: azurerm_kubernetes_cluster.this
+	Suppress comment: Customer-managed disk keys add Key Vault + DES; platform-managed encryption is on by default
+	File: /main.tf:54-125
+Check: CKV_AZURE_232: "Ensure that only critical system pods run on system nodes"
+	SKIPPED for resource: azurerm_kubernetes_cluster.this
+	Suppress comment: A separate user node pool doubles node cost; single pool for the PoC
+	File: /main.tf:54-125
+Check: CKV_AZURE_170: "Ensure that AKS use the Paid Sku for its SLA"
+	SKIPPED for resource: azurerm_kubernetes_cluster.this
+	Suppress comment: Paid control plane SLA is not needed for a dev PoC
+	File: /main.tf:54-125
+Check: CKV_AZURE_227: "Ensure that the AKS cluster encrypt temp disks, caches, and data flows between Compute and Storage resources"
+	SKIPPED for resource: azurerm_kubernetes_cluster.this
+	Suppress comment: Encryption at host needs a subscription feature registration; listed as follow-up
+	File: /main.tf:54-125
+Check: CKV_AZURE_4: "Ensure AKS logging to Azure Monitoring is Configured"
+	SKIPPED for resource: azurerm_kubernetes_cluster.this
+	Suppress comment: Azure Monitor (Log Analytics) costs; observability is designed in Section 4
+	File: /main.tf:54-125
+Check: CKV_AZURE_172: "Ensure autorotation of Secrets Store CSI Driver secrets for AKS clusters"
+	SKIPPED for resource: azurerm_kubernetes_cluster.this
+	Suppress comment: Secrets Store CSI driver not used: the app has no secrets
+	File: /main.tf:54-125
+Check: CKV_AZURE_115: "Ensure that AKS enables private clusters"
+	SKIPPED for resource: azurerm_kubernetes_cluster.this
+	Suppress comment: Private cluster needs self-hosted runners; mitigated by Entra-only auth and no local accounts
+	File: /main.tf:54-125
+

@@ -6,6 +6,8 @@ namespace: platform-exercise
 resources:
   - deployment.yaml
   - service.yaml
+  - networkpolicy.yaml
+  - pdb.yaml
 
 # The pipeline pins the exact image it built and scanned:
 #   kustomize edit set image platform-exercise=<acr>/platform-exercise@sha256:...

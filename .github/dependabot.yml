@@ -1,0 +1,21 @@
+# Keeps pinned versions current, so pinning does not mean "frozen with old CVEs".
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directory: /app
+    schedule: { interval: weekly }
+
+  - package-ecosystem: docker # golang + distroless base images
+    directory: /app
+    schedule: { interval: weekly }
+
+  - package-ecosystem: github-actions # updates the pinned commit SHAs
+    directory: /
+    schedule: { interval: weekly }
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: terraform
+    directory: /infra
+    schedule: { interval: weekly }

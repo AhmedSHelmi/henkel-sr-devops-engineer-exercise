@@ -157,20 +157,23 @@ Every step is idempotent and can be re-run safely.
 Two workflows in `.github/workflows/`:
 
 ```
-ci-cd.yaml                                         deploy.yaml (reusable)
-┌──────────┐   ┌────────────────────────────┐    ┌─────────────────────────────────┐
-│  test    │──▶│ build                      │──▶ │ deploy (environment: dev)       │
-│ vet      │   │ build + load (gha cache)   │    │ OIDC login → kubelogin          │
-│ go test  │   │ non-root check             │    │ kustomize set image @digest     │
-│ -race    │   │ run container, /health     │    │ server-side dry run → apply     │
-└──────────┘   │ ── main only ──            │    │ rollout status (auto-rollback)  │
-               │ OIDC login → push → digest │    │ smoke test /health + version    │
-               └────────────────────────────┘    └─────────────────────────────────┘
+ci-cd.yaml                                                  deploy.yaml (reusable)
+┌───────────────┐
+│ test          │
+│ vet, go test, │─┐   ┌─────────────────────────────┐   ┌──────────────────────────────────┐
+│ govulncheck   │ │   │ build                       │   │ deploy (environment: dev)        │
+├───────────────┤ ├──▶│ build + load (gha cache)    │──▶│ render @digest → Checkov k8s     │
+│ sca           │ │   │ non-root check, /health     │   │ OIDC login → kubelogin           │
+│ Trivy fs      │─┤   │ Trivy image gate + SBOM     │   │ server-side dry run → apply      │
+├───────────────┤ │   │ ── main only ──             │   │ rollout status (auto-rollback)   │
+│ iac           │ │   │ OIDC login → push → digest  │   │ smoke test /health + version     │
+│ Checkov       │─┘   └─────────────────────────────┘   └──────────────────────────────────┘
+└───────────────┘
 ```
 
 | Trigger | What runs |
 |---|---|
-| Pull request | test + build + container smoke test. **No Azure login, no push, no deploy.** |
+| Pull request | test + all scans + build + container smoke test + image scan. **No Azure login, no push, no deploy.** |
 | Push to `main` / manual | everything, ending in a verified deploy to `dev` |
 
 ### Pipeline design decisions
@@ -212,6 +215,113 @@ namespace's Pod Security `restricted` profile (non-root, read-only root
 filesystem, all capabilities dropped, seccomp `RuntimeDefault`, no service
 account token).
 
+## Security
+
+Approach: under a time limit, fix what **reduces the blast radius of a
+compromise** first (identity, credentials, what reaches production), then
+harden the runtime, then document the rest honestly. Every accepted risk is
+written next to the code it affects, so the scanners fail on anything new.
+
+### What was hardened, and why
+
+**1. Credentials and identity (highest priority)**
+
+| Control | Why |
+|---|---|
+| **OIDC workload identity federation**, no client secret, no ACR password, no kubeconfig secret | Nothing long-lived exists that could leak from GitHub, logs or a fork |
+| Federated credential trusts only `main` and the `dev` environment | Pull requests and forks cannot obtain Azure tokens |
+| Deploy identity: `AcrPush` on one registry + `RBAC Writer` on **one namespace** | A compromised pipeline cannot touch other namespaces, the cluster config or the subscription |
+| ACR admin user disabled; AKS local accounts disabled; Entra ID + Azure RBAC | No shared or static credentials anywhere |
+| Kubelet identity `AcrPull`; no `imagePullSecrets` | No registry secrets inside the cluster |
+| Terraform state: Entra ID auth, shared keys disabled, versioning + soft delete | State often contains sensitive values; no storage key to leak |
+| Workflow `permissions: contents: read` by default; `id-token: write` only where needed; `persist-credentials: false` | Limits what a malicious step can do with the GitHub token |
+
+**2. Supply chain: what is allowed to reach the cluster**
+
+| Control | Why |
+|---|---|
+| **Scan before push**: the image is built, scanned, then pushed | A vulnerable image never lands in the registry |
+| Deploy by **digest**; the deploy workflow rejects non-digest references | The deployed bytes are exactly the scanned bytes |
+| All GitHub Actions pinned to **full commit SHAs**; Dependabot updates them | A moved or compromised tag (as in the 2025 `tj-actions` incident) cannot inject code |
+| Workflow inputs passed via `env`, never inline in `run:` | Prevents script injection |
+| SBOM (CycloneDX) generated per build | Lets future CVEs be checked against what was shipped |
+| No third-party Go dependencies | The smallest possible dependency attack surface |
+
+**3. Container and runtime**
+
+| Control | Why |
+|---|---|
+| `distroless/static:nonroot`, UID 65532, no shell or package manager | Little for an attacker to use after a compromise; also tiny image |
+| CI asserts the image user is not root and runs it `--read-only --cap-drop ALL` | Proves the image works under hardened settings, not only claims it |
+| Pod: `runAsNonRoot`, read-only root FS, `drop: [ALL]`, no privilege escalation, seccomp `RuntimeDefault`, no SA token | Pod Security **restricted** profile |
+| Namespace enforces Pod Security `restricted`; Azure Policy add-on enabled | A non-compliant manifest is rejected at admission (and caught earlier by the server-side dry run) |
+| **Default-deny NetworkPolicy** (ingress + egress); only TCP 8080 inbound | The app makes no outbound calls, so even a compromised pod cannot reach anything |
+| HTTP server timeouts, memory limit, PDB | Basic resilience against slow clients and disruption |
+
+### Pipeline security gates
+
+| Scan | Tool | Where | Fails the build on |
+|---|---|---|---|
+| Go dependencies + stdlib (reachability-aware) | `govulncheck` | `test` job | any called vulnerable function |
+| Dependencies + committed secrets | Trivy `fs` | `sca` job | fixable **HIGH/CRITICAL**, any secret |
+| Terraform, workflows, secrets | Checkov | `iac` job | any check not explicitly skipped |
+| Container image | Trivy `image` | `build` job, **before push** | fixable **HIGH/CRITICAL** |
+| Rendered Kubernetes manifests | Checkov | `deploy` job, **before apply** | any check not explicitly skipped |
+
+**Policy for High/Critical findings: the build fails.** The `build` job
+`needs` all scan jobs, so nothing is pushed or deployed. Details:
+
+- **Fixable HIGH/CRITICAL → fail.** These are actionable now: bump the base
+  image or dependency.
+- **Unfixed HIGH/CRITICAL → reported, not blocking** (`--ignore-unfixed`).
+  Blocking on something nobody can fix only teaches teams to disable the
+  scanner. They remain visible in the SARIF report and code scanning.
+- **Exceptions** go in `.trivyignore.yaml` with a justification and an
+  `expired_at` date, after which the finding fails the build again, so
+  accepted risk cannot become permanent by accident.
+- Full reports (all severities) are kept as SARIF artifacts and uploaded to
+  GitHub code scanning where available.
+
+### Evidence
+
+Scan output is committed under `docs/security/`:
+
+| File | Content |
+|---|---|
+| `checkov-terraform.txt` | 14 passed, 0 failed, **16 skipped with reasons** |
+| `checkov-k8s.txt` | Rendered manifests: 89 passed, 0 failed, 1 skipped (no CPU limit, by design) |
+| `checkov-workflows.txt` | GitHub Actions + secrets: 180 passed, 0 failed |
+| `trivy-image.txt`, `trivy-fs.txt`, `govulncheck.txt`, `image-info.txt` | Generated by `scripts/security-scan.sh`; the same scans run on every pipeline run (see the artifacts) |
+
+### Trade-offs made under the time limit
+
+Each one is a `#checkov:skip` with its reason in `infra/main.tf`.
+
+| Accepted | Why | Compensating control |
+|---|---|---|
+| **Public AKS API server** | A private cluster or IP allow-list needs self-hosted runners in the VNet (more cost and setup than the PoC justifies) | Entra-only auth, local accounts off, namespace-scoped deploy identity |
+| **Public ACR endpoint (Basic SKU)** | Private endpoints, retention, quarantine and geo-replication need Premium (~10× cost) | Entra-only access, scan-before-push, deploy by digest |
+| No Defender for Containers | Paid plan | Pipeline Trivy gate + SBOM |
+| No CMK / encryption at host / ephemeral OS disk | Key Vault + disk encryption set, a subscription feature flag, and a bigger VM size respectively | Platform-managed encryption at rest is on by default |
+| Single node pool, Free tier | Cost | PDB + 2 replicas |
+| Unfixed CVEs do not block | See the policy above | Visible in reports; re-evaluated when a fix ships |
+
+### What I would fix next, in order
+
+1. **Private AKS + private ACR** (Premium) with self-hosted runners (or
+   managed runners in the VNet); removes both public endpoints.
+2. **Image signing** with cosign / Notation, and admission that **only
+   allows signed images from this ACR** (Ratify + Azure Policy, or Kyverno).
+3. **Pin base images by digest** (Dependabot/Renovate keeps them updated).
+4. **Separate identities** for push and deploy, and a separate Terraform
+   pipeline identity with plan-on-PR and approval-gated apply.
+5. **Branch protection**: required reviews, required status checks, signed
+   commits; GitHub environment reviewers for anything above `dev`.
+6. Defender for Containers / runtime detection (Falco or Tetragon with
+   Cilium), and Azure Monitor audit logs for the control plane.
+7. Encryption at host, a dedicated user node pool, `step-security/harden-runner`
+   for egress control on CI runners.
+
 ## Assumptions
 
 - The target cloud is Azure; the reviewers have an Azure subscription or are
@@ -219,9 +329,8 @@ account token).
 
 ## Known limitations / missing improvements
 
-- Base images are pinned by tag, not digest; Dependabot or Renovate should pin
-  and update digests.
-- GitHub Actions are pinned by major version tag, not commit SHA.
+- Base images are pinned by tag, not digest (Dependabot keeps the tags
+  current; digest pinning is a follow-up, see Security).
 - Only a `dev` environment is wired up; test/prod would be extra calls of
   the reusable deploy workflow.
 - No ingress: the app is reachable only inside the cluster (validated through

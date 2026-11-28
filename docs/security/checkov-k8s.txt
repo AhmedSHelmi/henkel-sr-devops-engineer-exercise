@@ -1,0 +1,367 @@
+# Checkov – rendered Kubernetes manifests (simulated kustomize render)
+# 2026-11-28T20:51:52Z, checkov 3.4.11
+2026-11-28 22:51:56,546 [MainThread  ] [WARNI]  Failed to get the checkov mappings and guidelines from https://api0.prismacloud.io/bridgecrew/api/v2/guidelines. Skips using BC_* IDs will not work.
+Traceback (most recent call last):
+  File "/root/.local/lib/python3.13/site-packages/urllib3/connectionpool.py", line 779, in urlopen
+    self._prepare_proxy(conn)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "/root/.local/lib/python3.13/site-packages/urllib3/connectionpool.py", line 1074, in _prepare_proxy
+    conn.connect()
+    ~~~~~~~~~~~~^^
+  File "/root/.local/lib/python3.13/site-packages/urllib3/connection.py", line 844, in connect
+    self._tunnel()
+    ~~~~~~~~~~~~^^
+  File "/usr/local/lib/python3.13/http/client.py", line 1029, in _tunnel
+    raise OSError(f"Tunnel connection failed: {code} {message.strip()}")
+OSError: Tunnel connection failed: 403 Forbidden (agent proxy: no rule or network setting allows this host)
+
+The above exception was the direct cause of the following exception:
+
+urllib3.exceptions.ProxyError: ('Unable to connect to proxy', OSError('Tunnel connection failed: 403 Forbidden (agent proxy: no rule or network setting allows this host)'))
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.13/site-packages/checkov/common/bridgecrew/platform_integration.py", line 1276, in get_public_run_config
+    request = self.http.request("GET", self.guidelines_api_url, headers=headers)  # type:ignore[no-untyped-call]
+  File "/root/.local/lib/python3.13/site-packages/urllib3/_request_methods.py", line 135, in request
+    return self.request_encode_url(
+           ~~~~~~~~~~~~~~~~~~~~~~~^
+        method,
+        ^^^^^^^
+    ...<3 lines>...
+        **urlopen_kw,
+        ^^^^^^^^^^^^^
+    )
+    ^
+  File "/root/.local/lib/python3.13/site-packages/urllib3/_request_methods.py", line 182, in request_encode_url
+    return self.urlopen(method, url, **extra_kw)
+           ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/.local/lib/python3.13/site-packages/urllib3/poolmanager.py", line 673, in urlopen
+    return super().urlopen(method, url, redirect=redirect, **kw)
+           ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/.local/lib/python3.13/site-packages/urllib3/poolmanager.py", line 459, in urlopen
+    response = conn.urlopen(method, u.request_uri, **kw)
+  File "/root/.local/lib/python3.13/site-packages/urllib3/connectionpool.py", line 886, in urlopen
+    return self.urlopen(
+           ~~~~~~~~~~~~^
+        method,
+        ^^^^^^^
+    ...<13 lines>...
+        **response_kw,
+        ^^^^^^^^^^^^^^
+    )
+    ^
+  File "/root/.local/lib/python3.13/site-packages/urllib3/connectionpool.py", line 886, in urlopen
+    return self.urlopen(
+           ~~~~~~~~~~~~^
+        method,
+        ^^^^^^^
+    ...<13 lines>...
+        **response_kw,
+        ^^^^^^^^^^^^^^
+    )
+    ^
+  File "/root/.local/lib/python3.13/site-packages/urllib3/connectionpool.py", line 886, in urlopen
+    return self.urlopen(
+           ~~~~~~~~~~~~^
+        method,
+        ^^^^^^^
+    ...<13 lines>...
+        **response_kw,
+        ^^^^^^^^^^^^^^
+    )
+    ^
+  File "/root/.local/lib/python3.13/site-packages/urllib3/connectionpool.py", line 847, in urlopen
+    retries = retries.increment(
+        method, url, error=new_e, _pool=self, _stacktrace=sys.exc_info()[2]
+    )
+  File "/root/.local/lib/python3.13/site-packages/urllib3/util/retry.py", line 555, in increment
+    raise MaxRetryError(_pool, url, reason) from reason  # type: ignore[arg-type]
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+urllib3.exceptions.MaxRetryError: HTTPSConnectionPool(host='api0.prismacloud.io', port=443): Max retries exceeded with url: /bridgecrew/api/v2/guidelines (Caused by ProxyError('Unable to connect to proxy', OSError('Tunnel connection failed: 403 Forbidden (agent proxy: no rule or network setting allows this host)')))
+
+       _               _
+   ___| |__   ___  ___| | _______   __
+  / __| '_ \ / _ \/ __| |/ / _ \ \ / /
+ | (__| | | |  __/ (__|   < (_) \ V /
+  \___|_| |_|\___|\___|_|\_\___/ \_/
+
+By Prisma Cloud | version: 3.4.11 
+
+kubernetes scan results:
+
+Passed checks: 89, Failed checks: 0, Skipped checks: 1
+
+Check: CKV_K8S_141: "Ensure that the --read-only-port argument is set to 0"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_12: "Memory requests should be set"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_17: "Containers should not share the host process ID namespace"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_151: "Ensure that the Kubelet only makes use of Strong Cryptographic Ciphers"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_100: "Ensure that the --tls-cert-file and --tls-private-key-file arguments are set as appropriate"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_9: "Readiness Probe Should be Configured"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_27: "Do not expose the docker daemon socket to containers"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_34: "Ensure that Tiller (Helm v2) is not deployed"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_111: "Ensure that the --root-ca-file argument is set as appropriate"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_14: "Image Tag should be fixed - not latest or blank"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_70: "Ensure that the --token-auth-file argument is not set"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_10: "CPU requests should be set"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_43: "Image should use digest"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_91: "Ensure that the --audit-log-path argument is set"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_83: "Ensure that the admission control plugin NamespaceLifecycle is set"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_72: "Ensure that the --kubelet-client-certificate and --kubelet-client-key arguments are set as appropriate"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_159: "Limit the use of git-sync to prevent code injection"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_26: "Do not specify hostPort unless absolutely necessary"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_37: "Minimize the admission of containers with capabilities assigned"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_28: "Minimize the admission of containers with the NET_RAW capability"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_75: "Ensure that the --authorization-mode argument includes Node"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_19: "Containers should not share the host network namespace"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_82: "Ensure that the admission control plugin ServiceAccount is set"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_143: "Ensure that the --streaming-connection-idle-timeout argument is not set to 0"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_117: "Ensure that the --client-cert-auth argument is set to true"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_145: "Ensure that the --make-iptables-util-chains argument is set to true"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_68: "Ensure that the --anonymous-auth argument is set to false"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_96: "Ensure that the --service-account-lookup argument is set to true"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_16: "Container should not be privileged"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_25: "Minimize the admission of containers with added capability"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_99: "Ensure that the --etcd-certfile and --etcd-keyfile arguments are set as appropriate"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_94: "Ensure that the --audit-log-maxsize argument is set to 100 or as appropriate"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_110: "Ensure that the --service-account-private-key-file argument is set as appropriate"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_23: "Minimize the admission of root containers"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_81: "Ensure that the admission control plugin SecurityContextDeny is set if PodSecurityPolicy is not used"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_18: "Containers should not share the host IPC namespace"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_38: "Ensure that Service Account Tokens are only mounted where necessary"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_108: "Ensure that the --use-service-account-credentials argument is set to true"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_104: "Ensure that encryption providers are appropriately configured"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_35: "Prefer using secrets as files over secrets as environment variables"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_118: "Ensure that the --auto-tls argument is not set to true"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_86: "Ensure that the --insecure-bind-address argument is not set"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_71: "Ensure that the --kubelet-https argument is set to true"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_148: "Ensure that the --tls-cert-file and --tls-private-key-file arguments are set as appropriate"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_119: "Ensure that the --peer-cert-file and --peer-key-file arguments are set as appropriate"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_77: "Ensure that the --authorization-mode argument includes RBAC"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_15: "Image Pull Policy should be Always"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_85: "Ensure that the admission control plugin NodeRestriction is set"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_138: "Ensure that the --anonymous-auth argument is set to false"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_84: "Ensure that the admission control plugin PodSecurityPolicy is set"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_147: "Ensure that the --event-qps argument is set to 0 or a level which ensures appropriate event capture"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_97: "Ensure that the --service-account-key-file argument is set as appropriate"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_79: "Ensure that the admission control plugin AlwaysAdmit is not set"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_40: "Containers should run as a high UID to avoid host conflict"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_105: "Ensure that the API Server only makes use of Strong Cryptographic Ciphers"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_139: "Ensure that the --authorization-mode argument is not set to AlwaysAllow"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_102: "Ensure that the --etcd-cafile argument is set as appropriate"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_73: "Ensure that the --kubelet-certificate-authority argument is set as appropriate"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_29: "Apply security context to your pods and containers"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_20: "Containers should not run with allowPrivilegeEscalation"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_146: "Ensure that the --hostname-override argument is not set"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_30: "Apply security context to your containers"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_144: "Ensure that the --protect-kernel-defaults argument is set to true"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_107: "Ensure that the --profiling argument is set to false"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_80: "Ensure that the admission control plugin AlwaysPullImages is set"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_21: "The default namespace should not be used"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_74: "Ensure that the --authorization-mode argument is not set to AlwaysAllow"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_39: "Do not use the CAP_SYS_ADMIN linux capability"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_115: "Ensure that the --bind-address argument is set to 127.0.0.1"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_95: "Ensure that the --request-timeout argument is set as appropriate"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_116: "Ensure that the --cert-file and --key-file arguments are set as appropriate"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_114: "Ensure that the --profiling argument is set to false"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_69: "Ensure that the --basic-auth-file argument is not set"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_13: "Memory limits should be set"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_22: "Use read-only filesystem for containers where possible"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_92: "Ensure that the --audit-log-maxage argument is set to 30 or as appropriate"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_88: "Ensure that the --insecure-port argument is set to 0"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_8: "Liveness Probe Should be Configured"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_90: "Ensure that the --profiling argument is set to false"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_113: "Ensure that the --bind-address argument is set to 127.0.0.1"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_149: "Ensure that the --rotate-certificates argument is not set to false"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_93: "Ensure that the --audit-log-maxbackup argument is set to 10 or as appropriate"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_112: "Ensure that the RotateKubeletServerCertificate argument is set to true"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_106: "Ensure that the --terminated-pod-gc-threshold argument is set as appropriate"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_89: "Ensure that the --secure-port argument is not set to 0"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_31: "Ensure that the seccomp profile is set to docker/default or runtime/default"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_33: "Ensure the Kubernetes dashboard is not deployed"
+	PASSED for resource: Deployment.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_21: "The default namespace should not be used"
+	PASSED for resource: Service.platform-exercise.platform-exercise
+	File: /../../..k8s/base (rendered):70-85
+Check: CKV2_K8S_6: "Minimize the admission of pods which lack an associated NetworkPolicy"
+	PASSED for resource: Pod.platform-exercise.platform-exercise.app.kubernetes.io/name-platform-exercise
+	File: /../../..k8s/base (rendered):1-69
+Check: CKV_K8S_11: "CPU limits should be set"
+	SKIPPED for resource: Deployment.platform-exercise.platform-exercise
+	Suppress comment: No CPU limit on purpose - CFS throttling causes latency spikes; CPU request still set
+	File: /../../..k8s/base (rendered):1-69
+

@@ -4,6 +4,8 @@ metadata:
   name: platform-exercise
   labels:
     app.kubernetes.io/name: platform-exercise
+  annotations:
+    checkov.io/skip1: CKV_K8S_11=No CPU limit on purpose - CFS throttling causes latency spikes; CPU request still set
 spec:
   replicas: 2
   revisionHistoryLimit: 5
