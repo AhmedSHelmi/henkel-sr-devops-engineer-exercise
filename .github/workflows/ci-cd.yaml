@@ -14,22 +14,29 @@ permissions:
 
 env:
   IMAGE_NAME: platform-exercise
+  TRIVY_VERSION: v0.76.2
+  # Accepted findings with justification + expiry date (see SECURITY section).
+  TRIVY_IGNOREFILE: .trivyignore.yaml
 
+# All third-party actions are pinned to a full commit SHA (tag in comment),
+# so a moved or compromised tag cannot change what runs. Dependabot updates them.
 jobs:
   # ---------------------------------------------------------------------------
   test:
-    name: Unit tests
+    name: Unit tests + govulncheck
     runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: app
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
           go-version-file: app/go.mod
-          cache-dependency-path: app/go.mod # module + build cache
+          cache-dependency-path: app/go.mod
 
       - name: Vet
         run: go vet ./...
@@ -37,38 +44,126 @@ jobs:
       - name: Test
         run: go test -race -count=1 -v ./...
 
+      # Go-native SCA: reports only vulnerabilities in code paths the app
+      # actually calls, including the Go standard library.
+      - name: govulncheck
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+
+  # ---------------------------------------------------------------------------
+  sca:
+    name: Dependency + secret scan (Trivy fs)
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      security-events: write # upload SARIF to code scanning
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Report (all severities, SARIF)
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # 0.35.0
+        with:
+          version: ${{ env.TRIVY_VERSION }}
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,secret
+          format: sarif
+          output: trivy-fs.sarif
+          exit-code: "0"
+
+      - name: Gate (fail on fixable HIGH/CRITICAL)
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # 0.35.0
+        with:
+          version: ${{ env.TRIVY_VERSION }}
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,secret
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          format: table
+          exit-code: "1"
+          skip-setup-trivy: true
+
+      - name: Upload SARIF to code scanning
+        if: always()
+        # Needs a public repo or GitHub Advanced Security; the artifact below
+        # is the fallback evidence.
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@74c1aea9df7c0f02e9b7bfe4a8935abf2e5e3aa6 # v3.39.5
+        with:
+          sarif_file: trivy-fs.sarif
+          category: trivy-fs
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: trivy-fs-report
+          path: trivy-fs.sarif
+
+  # ---------------------------------------------------------------------------
+  iac:
+    name: IaC + workflow scan (Checkov)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Install Checkov
+        run: pipx install checkov==3.4.11
+
+      # Every accepted finding is skipped inline in the code with a reason
+      # (#checkov:skip=... / checkov.io/skip annotations), so any NEW
+      # misconfiguration fails the build. Kubernetes manifests are scanned
+      # after rendering, in the deploy workflow.
+      - name: Checkov
+        run: |
+          checkov -d . --framework terraform,github_actions,secrets \
+            --compact --quiet --output cli --output junitxml --output-file-path console,checkov
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: checkov-report
+          path: checkov/
+
   # ---------------------------------------------------------------------------
   build:
-    name: Build, verify and push image
-    needs: test
+    name: Build, scan and push image
+    # Nothing is pushed unless tests and all scans passed.
+    needs: [test, sca, iac]
     runs-on: ubuntu-24.04
     permissions:
       contents: read
       id-token: write # OIDC token for azure/login (used on main only)
+      security-events: write
     outputs:
       image: ${{ steps.push.outputs.image }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
       - name: Compute tags
         id: meta
+        env:
+          REGISTRY: ${{ vars.ACR_LOGIN_SERVER || 'local' }}
         run: |
           echo "version=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
-          echo "ref=${{ vars.ACR_LOGIN_SERVER || 'local' }}/${IMAGE_NAME}:sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+          echo "ref=${REGISTRY}/${IMAGE_NAME}:sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
 
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
 
-      # Build once and load it into the runner's Docker, so the same image is
-      # tested (and later scanned) before anything is pushed.
+      # Build once and load it locally: the same image is tested and scanned
+      # before anything is pushed.
       - name: Build
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         with:
           context: app
           load: true
           push: false
           tags: ${{ steps.meta.outputs.ref }}
           build-args: VERSION=${{ steps.meta.outputs.version }}
-          # GitHub Actions cache backend: unchanged layers are not rebuilt.
           cache-from: type=gha
           cache-to: type=gha,mode=max
           provenance: false
@@ -83,7 +178,7 @@ jobs:
           echo "Image user: ${user}"
           [[ -n "$user" && "$user" != "0" && "$user" != "root"* ]] || { echo "::error::image runs as root"; exit 1; }
 
-          docker run -d --name app -p 8080:8080 --read-only "$IMAGE"
+          docker run -d --name app -p 8080:8080 --read-only --cap-drop ALL "$IMAGE"
           for i in {1..10}; do
             curl -fsS localhost:8080/health && break
             sleep 1
@@ -101,10 +196,56 @@ jobs:
           echo "### Image \`${IMAGE}\` – ${size}" >> "$GITHUB_STEP_SUMMARY"
           docker logs app || true
 
+      - name: Image scan report (all severities, table + SARIF)
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # 0.35.0
+        with:
+          version: ${{ env.TRIVY_VERSION }}
+          scan-type: image
+          image-ref: ${{ steps.meta.outputs.ref }}
+          format: sarif
+          output: trivy-image.sarif
+          exit-code: "0"
+
+      - name: SBOM (CycloneDX)
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # 0.35.0
+        with:
+          scan-type: image
+          image-ref: ${{ steps.meta.outputs.ref }}
+          format: cyclonedx
+          output: sbom.cdx.json
+          skip-setup-trivy: true
+
+      - name: Image scan gate (fail on fixable HIGH/CRITICAL)
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # 0.35.0
+        with:
+          scan-type: image
+          image-ref: ${{ steps.meta.outputs.ref }}
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          format: table
+          exit-code: "1"
+          skip-setup-trivy: true
+
+      - name: Upload SARIF to code scanning
+        if: always()
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@74c1aea9df7c0f02e9b7bfe4a8935abf2e5e3aa6 # v3.39.5
+        with:
+          sarif_file: trivy-image.sarif
+          category: trivy-image
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: image-scan-and-sbom
+          path: |
+            trivy-image.sarif
+            sbom.cdx.json
+
       # ---- Everything below runs only for main, never for pull requests ----
       - name: Azure login (OIDC)
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-        uses: azure/login@v2
+        uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6 # v2.3.1
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
@@ -115,10 +256,11 @@ jobs:
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         env:
           IMAGE: ${{ steps.meta.outputs.ref }}
+          ACR_NAME: ${{ vars.ACR_NAME }}
         run: |
           set -euo pipefail
           # Short-lived ACR token from the OIDC login; no registry password.
-          az acr login --name "${{ vars.ACR_NAME }}"
+          az acr login --name "$ACR_NAME"
           docker push "$IMAGE"
           # Deploy by digest: the tag could be moved, the digest cannot.
           digest_ref=$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE")
@@ -133,8 +275,6 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    # Reusable workflow: adding test/prod is another call with a different
-    # environment (and that environment's protection rules / approvers).
     uses: ./.github/workflows/deploy.yaml
     with:
       environment: dev
