@@ -26,7 +26,7 @@ little money (one small AKS node), so finish with step 11.
 | Tool | Version | Used for |
 |---|---|---|
 | Git | any | clone, commit hash for the image version |
-| Go | 1.24+ | tests, govulncheck |
+| Go | 1.27+ | tests, govulncheck |
 | Docker (with BuildKit) | 24+ | image build |
 | Azure CLI (`az`) | 2.60+ | login, bootstrap |
 | Terraform | 1.9+ | infrastructure |
