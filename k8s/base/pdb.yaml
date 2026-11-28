@@ -1,0 +1,10 @@
+# Keeps at least one replica up during node drains (e.g. AKS auto-upgrades).
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: platform-exercise
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: platform-exercise
