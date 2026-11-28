@@ -1,8 +1,14 @@
 # Platform Engineer / DevOps Engineer – Interview Exercise
 
+_Submitted as a part of the technical interview._
+
 A small Go HTTP service, containerised, provisioned on Azure with Terraform and
 delivered through a CI/CD pipeline. Later sections add security hardening, a
 multi-cloud network design and an observability design.
+
+**Start here:** [`docs/RUN.md`](docs/RUN.md) (step-by-step run guide) ·
+[`docs/TESTING.md`](docs/TESTING.md) (tests and evidence) ·
+[`docs/SOLUTION.md`](docs/SOLUTION.md) (all four sections in one document).
 
 ## Repository layout
 
@@ -11,9 +17,18 @@ multi-cloud network design and an observability design.
 ├── app/                  # Go service + Dockerfile
 ├── infra/                # Terraform (main.tf, variables.tf, outputs.tf)
 ├── k8s/                  # Kubernetes manifests
-├── scripts/              # Idempotent one-time bootstrap scripts
+├── scripts/              # Idempotent bootstrap, scan and doc-build scripts
 ├── .github/workflows/    # CI/CD pipeline (GitHub Actions)
-└── docs/                 # network-design.md, observability.md, alerts.yaml, security evidence
+├── .claude/              # Claude project rules (CLAUDE.md) and skills
+└── docs/
+    ├── RUN.md            # step-by-step run guide (start here)
+    ├── TESTING.md        # tests that produce every evidence file
+    ├── evidence/         # test outputs (created by TESTING.md)
+    ├── SOLUTION.md       # all four sections in one file (generated)
+    ├── network-design.md # Section 3
+    ├── observability.md  # Section 4
+    ├── alerts.yaml       # Section 4 alert rules
+    └── security/         # Section 2 scan evidence
 ```
 
 ## Deviation from the brief: GitHub Actions instead of Azure DevOps
@@ -343,6 +358,13 @@ logging with W3C trace correlation, retention, and a plan for finding the
 current latency spikes) and [`docs/alerts.yaml`](docs/alerts.yaml)
 (multi-window burn-rate alerts for availability, latency and error rate,
 plus cause-based tickets).
+
+## AI assistance
+
+The brief allows AI assistants. Claude was used as a pair programmer; the
+project rules it follows (taken from the brief: own and understood work,
+honest evidence, documented attempts) and the reusable skills are in
+[`.claude/`](.claude/CLAUDE.md).
 
 ## Assumptions
 
