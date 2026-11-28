@@ -1,0 +1,56 @@
+flowchart LR
+  subgraph CORP["Corporate network"]
+    U["Internal users"]
+    CDNS["Corporate DNS<br/>conditional forwarders"]
+  end
+
+  subgraph AWS["AWS eu-central-1"]
+    DXGW["Direct Connect<br/>Gateway"]
+    TGW["Transit Gateway"]
+    subgraph VPC["EKS VPC 10.10.0.0/16"]
+      ALB["Internal ALB<br/>(private subnets)"]
+      subgraph EKS["EKS (private API)"]
+        FE["Frontend pods<br/>100.66.0.0/16 (custom networking)"]
+      end
+      R53IN["Route 53 Resolver<br/>inbound 10.10.250.10"]
+      R53OUT["Route 53 Resolver<br/>outbound + forward rules"]
+    end
+  end
+
+  subgraph EX["Cloud exchange (Frankfurt)<br/>2 x Megaport MCR, diverse sites"]
+    MCR["Virtual routers<br/>BGP + BFD"]
+  end
+
+  subgraph AZ["Azure Germany West Central"]
+    subgraph HUB["Hub VNet 10.20.0.0/22"]
+      ERGW["ExpressRoute GW<br/>(zone-redundant)"]
+      VPNGW["VPN GW<br/>(backup path)"]
+      AFW["Azure Firewall<br/>10.20.0.68"]
+      DNSR["DNS Private Resolver<br/>in 10.20.1.4 / out"]
+    end
+    subgraph SPOKE["AKS spoke VNet 10.21.0.0/16"]
+      ILB["Internal LB 10.21.16.10<br/>Istio ingress gateway"]
+      subgraph AKS["AKS (private cluster)"]
+        BE["Backend API pods<br/>overlay 100.64.0.0/16"]
+      end
+      PE["Private Endpoint<br/>10.21.17.4"]
+    end
+    PG[("PostgreSQL<br/>Flexible Server<br/>public access disabled")]
+    PDZ["Private DNS zones<br/>privatelink.postgres…<br/>azure.internal.example.com"]
+  end
+
+  U -->|"WAN"| TGW
+  TGW --> ALB --> FE
+  FE -->|"HTTPS + JWT<br/>api.azure.internal.example.com"| TGW
+  TGW --- DXGW
+  DXGW ===|"Transit VIF (private)"| MCR
+  MCR ===|"ER private peering"| ERGW
+  TGW -.->|"Site-to-site IPsec (backup)"| VPNGW
+  ERGW --> AFW
+  VPNGW --> AFW
+  AFW -->|"allow 10.10.0.0/17 → 10.21.16.10:443"| ILB --> BE
+  BE -->|"TLS 5432, Entra auth"| PE --> PG
+  R53OUT -.->|"DNS over private link"| DNSR
+  DNSR -.-> PDZ
+  CDNS -.-> R53IN
+  CDNS -.-> DNSR
