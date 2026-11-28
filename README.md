@@ -11,6 +11,7 @@ multi-cloud network design and an observability design.
 ├── app/                  # Go service + Dockerfile
 ├── infra/                # Terraform (main.tf, variables.tf, outputs.tf)
 ├── k8s/                  # Kubernetes manifests
+├── scripts/              # Idempotent one-time bootstrap scripts
 ├── .github/workflows/    # CI/CD pipeline (GitHub Actions)
 └── docs/                 # network-design.md, observability.md, security evidence
 ```
@@ -78,7 +79,78 @@ curl -s localhost:8080/health
 
 ## Part 2 – Infrastructure as Code
 
-_To do._
+Terraform in `infra/` (`versions.tf`, `main.tf`, `variables.tf`, `outputs.tf`)
+provisions:
+
+| Resource | Notes |
+|---|---|
+| Resource group | `rg-<project>-<env>`, all resources tagged |
+| Azure Container Registry | Admin user **disabled**; Entra ID roles only |
+| AKS | Free tier, 1 × `Standard_B2s`, Azure CNI Overlay + Cilium (NetworkPolicy enforced), local accounts disabled, Entra ID + Azure RBAC, OIDC issuer + workload identity on, automatic patch upgrades |
+| User-assigned identity `id-<name>-github` | Used by GitHub Actions through **OIDC federated credentials**: no client secret exists |
+
+### Identities and permissions
+
+| Identity | Role | Scope | Why |
+|---|---|---|---|
+| AKS kubelet identity | `AcrPull` | ACR | Nodes pull images with no `imagePullSecrets` |
+| GitHub deploy identity | `AcrPush` | ACR | Push images |
+| GitHub deploy identity | `AKS Cluster User Role` | AKS | Fetch a non-admin kubeconfig |
+| GitHub deploy identity | `AKS RBAC Writer` | **app namespace only** | Deploy workloads, nothing cluster-wide |
+| Cluster admins (variable) | `AKS RBAC Cluster Admin` | AKS | Human break-glass and bootstrap, because local accounts are disabled |
+
+The federated credentials trust only `repo:<owner>/<repo>:ref:refs/heads/main`
+and `repo:<owner>/<repo>:environment:dev`, so pull requests and forks cannot
+get Azure tokens.
+
+### Bootstrap and run (one time, as an admin)
+
+Prerequisites: `az`, `terraform >= 1.9`, `kubectl`, `kubelogin`, `gh`, `jq`,
+and **Owner** (or Contributor + User Access Administrator) on the
+subscription, because Terraform creates role assignments.
+
+```bash
+az login
+export ARM_SUBSCRIPTION_ID=$(az account show --query id -o tsv)
+
+# 1. Remote state: storage account with Entra ID auth, versioning, soft delete
+scripts/bootstrap-tfstate.sh
+
+# 2. Infrastructure
+cd infra
+cp terraform.tfvars.example terraform.tfvars   # set github_repository + your object ID
+terraform init -backend-config=backend.hcl
+terraform plan -out=tfplan
+terraform apply tfplan
+cd ..
+
+# 3. Namespace (the pipeline identity is namespace-scoped, so it cannot create it)
+scripts/bootstrap-cluster.sh
+
+# 4. Hand the (non-secret) identifiers to GitHub Actions
+scripts/set-github-vars.sh <owner>/<repo>
+```
+
+Every step is idempotent and can be re-run safely.
+
+### IaC design decisions
+
+- **Remote state with no keys:** the azurerm backend uses `use_azuread_auth`.
+  The state storage account has shared-key access and public blob access
+  disabled, with versioning and soft delete so state can be recovered.
+- **Infrastructure is applied by a human, the app by the pipeline.** Creating
+  role assignments needs Owner-level rights; giving those to CI would make
+  the pipeline the most privileged identity in the subscription. A separate
+  plan-on-PR / apply-with-approval infra workflow with its own identity is
+  listed as an improvement.
+- **Azure CNI Overlay:** pods get IPs from `100.64.0.0/16`, which is never
+  routed outside the cluster, so pod ranges cannot overlap with other
+  networks (relevant to the multi-cloud design in Section 3).
+- **Public API server, Entra-only auth:** GitHub-hosted runners have changing
+  IPs, so a private cluster or IP allow-list would need self-hosted runners.
+  See the Security section for this trade-off.
+- **Variables with validation** for names, environment, node count and CIDRs,
+  so bad input fails at `plan` rather than halfway through `apply`.
 
 ## Part 3 – CI/CD pipeline
 
