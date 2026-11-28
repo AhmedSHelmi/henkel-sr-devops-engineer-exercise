@@ -13,7 +13,7 @@ multi-cloud network design and an observability design.
 ├── k8s/                  # Kubernetes manifests
 ├── scripts/              # Idempotent one-time bootstrap scripts
 ├── .github/workflows/    # CI/CD pipeline (GitHub Actions)
-└── docs/                 # network-design.md, observability.md, security evidence
+└── docs/                 # network-design.md, observability.md, alerts.yaml, security evidence
 ```
 
 ## Deviation from the brief: GitHub Actions instead of Azure DevOps
@@ -334,6 +334,15 @@ Each one is a `#checkov:skip` with its reason in `infra/main.tf`.
 See [`docs/network-design.md`](docs/network-design.md): topology, CIDR plan,
 connectivity selection, DNS flow, traffic flow and security controls for
 EKS frontend → AKS backend → Azure PostgreSQL with no public endpoints.
+
+## Section 4 – Observability
+
+See [`docs/observability.md`](docs/observability.md) (OpenTelemetry + Grafana
+stack, golden signals, SLOs and error budget policy, three dashboards,
+logging with W3C trace correlation, retention, and a plan for finding the
+current latency spikes) and [`docs/alerts.yaml`](docs/alerts.yaml)
+(multi-window burn-rate alerts for availability, latency and error rate,
+plus cause-based tickets).
 
 ## Assumptions
 
