@@ -36,6 +36,13 @@ The target cloud is still **Azure** (ACR + AKS). The pipeline design (stages,
 templates/reusable workflows, caching, OIDC) maps 1:1 onto Azure DevOps YAML
 if that is required later.
 
+## Deviation from the brief: Mermaid instead of draw.io
+
+Diagrams are written in **Mermaid** rather than draw.io. Mermaid is text, so
+diagrams are reviewed and versioned in pull requests like code, and GitHub
+renders them directly in the Markdown. PNG exports are committed next to
+them (`docs/network-diagram.png`, rendered with `mermaid-cli`).
+
 ## Part 1 – The application
 
 | Item | Value |
@@ -321,6 +328,12 @@ Each one is a `#checkov:skip` with its reason in `infra/main.tf`.
    Cilium), and Azure Monitor audit logs for the control plane.
 7. Encryption at host, a dedicated user node pool, `step-security/harden-runner`
    for egress control on CI runners.
+
+## Section 3 – Network design
+
+See [`docs/network-design.md`](docs/network-design.md): topology, CIDR plan,
+connectivity selection, DNS flow, traffic flow and security controls for
+EKS frontend → AKS backend → Azure PostgreSQL with no public endpoints.
 
 ## Assumptions
 
