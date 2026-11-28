@@ -1,0 +1,93 @@
+name: deploy
+
+# Reusable deployment workflow, called once per environment from ci-cd.yaml.
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: GitHub environment (also the OIDC subject, e.g. environment:dev)
+        type: string
+        required: true
+      image:
+        description: Image reference pinned by digest (registry/name@sha256:...)
+        type: string
+        required: true
+      expected-version:
+        description: Full git SHA; the deployed /health must report its short form
+        type: string
+        required: true
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  deploy:
+    name: Deploy (${{ inputs.environment }})
+    runs-on: ubuntu-24.04
+    environment: ${{ inputs.environment }}
+    # Never run two deployments to the same environment at once; queue instead.
+    concurrency:
+      group: deploy-${{ inputs.environment }}
+      cancel-in-progress: false
+    env:
+      NAMESPACE: ${{ vars.APP_NAMESPACE }}
+      APP: platform-exercise
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Azure login (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - uses: azure/use-kubelogin@v1
+        with:
+          kubelogin-version: v0.1.6
+
+      - name: Get AKS credentials
+        run: |
+          az aks get-credentials -g "${{ vars.AKS_RESOURCE_GROUP }}" -n "${{ vars.AKS_NAME }}" --overwrite-existing
+          # Local accounts are disabled: reuse the OIDC-based az login for kubectl.
+          kubelogin convert-kubeconfig -l azurecli
+
+      - name: Render manifests
+        working-directory: k8s/base
+        run: |
+          kustomize edit set image "${APP}=${{ inputs.image }}"
+          kustomize build . > "${RUNNER_TEMP}/manifests.yaml"
+          cat "${RUNNER_TEMP}/manifests.yaml"
+
+      - name: Server-side dry run
+        run: kubectl apply --dry-run=server -f "${RUNNER_TEMP}/manifests.yaml"
+
+      - name: Apply
+        run: kubectl apply -f "${RUNNER_TEMP}/manifests.yaml"
+
+      - name: Wait for rollout (auto-rollback on failure)
+        run: |
+          if ! kubectl -n "$NAMESPACE" rollout status deployment/"$APP" --timeout=180s; then
+            echo "::error::Rollout failed, rolling back"
+            kubectl -n "$NAMESPACE" describe deployment/"$APP" || true
+            kubectl -n "$NAMESPACE" get events --sort-by=.lastTimestamp | tail -20 || true
+            kubectl -n "$NAMESPACE" rollout undo deployment/"$APP"
+            kubectl -n "$NAMESPACE" rollout status deployment/"$APP" --timeout=120s
+            exit 1
+          fi
+
+      - name: Smoke test through the Service
+        env:
+          EXPECTED: ${{ inputs.expected-version }}
+        run: |
+          set -euo pipefail
+          kubectl -n "$NAMESPACE" port-forward svc/"$APP" 18080:80 >/dev/null 2>&1 &
+          trap 'kill $!' EXIT
+          for i in {1..10}; do curl -fsS localhost:18080/health >/dev/null && break; sleep 1; done
+
+          body=$(curl -fsS localhost:18080/health)
+          echo "$body"
+          [[ "$(jq -r .status  <<<"$body")" == "ok" ]]               || { echo "::error::health not ok"; exit 1; }
+          [[ "$(jq -r .version <<<"$body")" == "${EXPECTED::7}" ]]   || { echo "::error::old version still served"; exit 1; }
+          echo "### Deployed \`${{ inputs.image }}\` to ${{ inputs.environment }} ✅" >> "$GITHUB_STEP_SUMMARY"

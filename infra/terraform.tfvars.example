@@ -1,0 +1,11 @@
+# Copy to terraform.tfvars (git-ignored) and fill in.
+github_repository = "your-github-user/platform-exercise"
+
+# Your own Entra ID object ID, so you can use kubectl:
+#   az ad signed-in-user show --query id -o tsv
+cluster_admin_object_ids = ["00000000-0000-0000-0000-000000000000"]
+
+# Optional overrides
+# location     = "northeurope"
+# environment  = "dev"
+# node_vm_size = "Standard_B2s"

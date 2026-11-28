@@ -1,0 +1,15 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: platform-exercise
+
+resources:
+  - deployment.yaml
+  - service.yaml
+
+# The pipeline pins the exact image it built and scanned:
+#   kustomize edit set image platform-exercise=<acr>/platform-exercise@sha256:...
+images:
+  - name: platform-exercise
+    newName: platform-exercise
+    newTag: local

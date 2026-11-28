@@ -1,0 +1,142 @@
+name: ci-cd
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["docs/**", "**.md"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# Least privilege by default; jobs ask for more only where needed.
+permissions:
+  contents: read
+
+env:
+  IMAGE_NAME: platform-exercise
+
+jobs:
+  # ---------------------------------------------------------------------------
+  test:
+    name: Unit tests
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: app/go.mod
+          cache-dependency-path: app/go.mod # module + build cache
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Test
+        run: go test -race -count=1 -v ./...
+
+  # ---------------------------------------------------------------------------
+  build:
+    name: Build, verify and push image
+    needs: test
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write # OIDC token for azure/login (used on main only)
+    outputs:
+      image: ${{ steps.push.outputs.image }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compute tags
+        id: meta
+        run: |
+          echo "version=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+          echo "ref=${{ vars.ACR_LOGIN_SERVER || 'local' }}/${IMAGE_NAME}:sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      # Build once and load it into the runner's Docker, so the same image is
+      # tested (and later scanned) before anything is pushed.
+      - name: Build
+        uses: docker/build-push-action@v6
+        with:
+          context: app
+          load: true
+          push: false
+          tags: ${{ steps.meta.outputs.ref }}
+          build-args: VERSION=${{ steps.meta.outputs.version }}
+          # GitHub Actions cache backend: unchanged layers are not rebuilt.
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          provenance: false
+
+      - name: Container smoke test
+        env:
+          IMAGE: ${{ steps.meta.outputs.ref }}
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          user=$(docker inspect --format '{{.Config.User}}' "$IMAGE")
+          echo "Image user: ${user}"
+          [[ -n "$user" && "$user" != "0" && "$user" != "root"* ]] || { echo "::error::image runs as root"; exit 1; }
+
+          docker run -d --name app -p 8080:8080 --read-only "$IMAGE"
+          for i in {1..10}; do
+            curl -fsS localhost:8080/health && break
+            sleep 1
+          done
+          body=$(curl -fsS localhost:8080/health)
+          echo "$body"
+          [[ "$(jq -r .version <<<"$body")" == "$VERSION" ]] || { echo "::error::unexpected version"; exit 1; }
+
+      - name: Report image size
+        if: always()
+        env:
+          IMAGE: ${{ steps.meta.outputs.ref }}
+        run: |
+          size=$(docker image inspect "$IMAGE" --format '{{.Size}}' | numfmt --to=iec)
+          echo "### Image \`${IMAGE}\` – ${size}" >> "$GITHUB_STEP_SUMMARY"
+          docker logs app || true
+
+      # ---- Everything below runs only for main, never for pull requests ----
+      - name: Azure login (OIDC)
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Push to ACR
+        id: push
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          IMAGE: ${{ steps.meta.outputs.ref }}
+        run: |
+          set -euo pipefail
+          # Short-lived ACR token from the OIDC login; no registry password.
+          az acr login --name "${{ vars.ACR_NAME }}"
+          docker push "$IMAGE"
+          # Deploy by digest: the tag could be moved, the digest cannot.
+          digest_ref=$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE")
+          echo "image=${digest_ref}" >> "$GITHUB_OUTPUT"
+          echo "Pushed \`${digest_ref}\`" >> "$GITHUB_STEP_SUMMARY"
+
+  # ---------------------------------------------------------------------------
+  deploy-dev:
+    name: Deploy to dev
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    permissions:
+      contents: read
+      id-token: write
+    # Reusable workflow: adding test/prod is another call with a different
+    # environment (and that environment's protection rules / approvers).
+    uses: ./.github/workflows/deploy.yaml
+    with:
+      environment: dev
+      image: ${{ needs.build.outputs.image }}
+      expected-version: ${{ github.sha }}

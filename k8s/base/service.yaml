@@ -1,0 +1,16 @@
+# ClusterIP only: the app is not exposed publicly. The pipeline validates it
+# through kubectl port-forward; ingress is a later design decision (Section 3).
+apiVersion: v1
+kind: Service
+metadata:
+  name: platform-exercise
+  labels:
+    app.kubernetes.io/name: platform-exercise
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: platform-exercise
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
