@@ -1,0 +1,16 @@
+# Terraform
+infra/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+*.auto.tfvars
+terraform.tfvars
+
+# Local env / secrets
+.env
+.env.*
+
+# Go
+app/app
+infra/backend.hcl
