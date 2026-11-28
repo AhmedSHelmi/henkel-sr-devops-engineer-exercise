@@ -2,7 +2,7 @@
 
 # ---- Build stage -----------------------------------------------------------
 # Pin by tag here for readability; in CI, Dependabot/Renovate can pin digests.
-FROM golang:1.24-alpine AS build
+FROM golang:1.27-alpine AS build
 WORKDIR /src
 
 # Copy dependency manifests first so this layer is cached until they change.
