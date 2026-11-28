@@ -34,31 +34,47 @@ jobs:
       NAMESPACE: ${{ vars.APP_NAMESPACE }}
       APP: platform-exercise
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Render manifests
+        working-directory: k8s/base
+        env:
+          # Passed via env rather than an inline expression, to avoid script injection.
+          IMAGE: ${{ inputs.image }}
+        run: |
+          set -euo pipefail
+          [[ "$IMAGE" == *@sha256:* ]] || { echo "::error::image must be pinned by digest"; exit 1; }
+          kustomize edit set image "${APP}=${IMAGE}"
+          kustomize build . > "${RUNNER_TEMP}/manifests.yaml"
+          cat "${RUNNER_TEMP}/manifests.yaml"
+
+      # Policy check on exactly what will be applied (digest + namespace set).
+      - name: Checkov on rendered manifests
+        run: |
+          pipx install checkov==3.4.11
+          checkov -f "${RUNNER_TEMP}/manifests.yaml" --framework kubernetes --compact --quiet
 
       - name: Azure login (OIDC)
-        uses: azure/login@v2
+        uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6 # v2.3.1
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
 
-      - uses: azure/use-kubelogin@v1
+      - uses: azure/use-kubelogin@0ce7c36141aa27d4934872cf00b0120804c98a29 # v1.3
         with:
-          kubelogin-version: v0.1.6
+          kubelogin-version: v0.2.22
 
       - name: Get AKS credentials
+        env:
+          AKS_RG: ${{ vars.AKS_RESOURCE_GROUP }}
+          AKS_NAME: ${{ vars.AKS_NAME }}
         run: |
-          az aks get-credentials -g "${{ vars.AKS_RESOURCE_GROUP }}" -n "${{ vars.AKS_NAME }}" --overwrite-existing
+          az aks get-credentials -g "$AKS_RG" -n "$AKS_NAME" --overwrite-existing
           # Local accounts are disabled: reuse the OIDC-based az login for kubectl.
           kubelogin convert-kubeconfig -l azurecli
-
-      - name: Render manifests
-        working-directory: k8s/base
-        run: |
-          kustomize edit set image "${APP}=${{ inputs.image }}"
-          kustomize build . > "${RUNNER_TEMP}/manifests.yaml"
-          cat "${RUNNER_TEMP}/manifests.yaml"
 
       - name: Server-side dry run
         run: kubectl apply --dry-run=server -f "${RUNNER_TEMP}/manifests.yaml"
@@ -80,6 +96,8 @@ jobs:
       - name: Smoke test through the Service
         env:
           EXPECTED: ${{ inputs.expected-version }}
+          IMAGE: ${{ inputs.image }}
+          TARGET_ENV: ${{ inputs.environment }}
         run: |
           set -euo pipefail
           kubectl -n "$NAMESPACE" port-forward svc/"$APP" 18080:80 >/dev/null 2>&1 &
@@ -90,4 +108,4 @@ jobs:
           echo "$body"
           [[ "$(jq -r .status  <<<"$body")" == "ok" ]]               || { echo "::error::health not ok"; exit 1; }
           [[ "$(jq -r .version <<<"$body")" == "${EXPECTED::7}" ]]   || { echo "::error::old version still served"; exit 1; }
-          echo "### Deployed \`${{ inputs.image }}\` to ${{ inputs.environment }} ✅" >> "$GITHUB_STEP_SUMMARY"
+          echo "### Deployed \`${IMAGE}\` to ${TARGET_ENV} ✅" >> "$GITHUB_STEP_SUMMARY"
