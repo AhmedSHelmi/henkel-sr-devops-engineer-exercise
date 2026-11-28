@@ -1,0 +1,11 @@
+# Accepted vulnerability findings. Every entry needs:
+#   - id:          the CVE / GHSA ID
+#   - statement:   why it is acceptable (not reachable, no fix, compensating control)
+#   - expired_at:  a review date – after it, the finding fails the build again
+#
+# Example:
+# vulnerabilities:
+#   - id: CVE-2025-00000
+#     statement: "Only reachable via net/http client redirects; the app makes no outbound calls."
+#     expired_at: 2027-01-31
+vulnerabilities: []
