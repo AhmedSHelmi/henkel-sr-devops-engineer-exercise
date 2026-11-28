@@ -154,7 +154,63 @@ Every step is idempotent and can be re-run safely.
 
 ## Part 3 – CI/CD pipeline
 
-_To do._
+Two workflows in `.github/workflows/`:
+
+```
+ci-cd.yaml                                         deploy.yaml (reusable)
+┌──────────┐   ┌────────────────────────────┐    ┌─────────────────────────────────┐
+│  test    │──▶│ build                      │──▶ │ deploy (environment: dev)       │
+│ vet      │   │ build + load (gha cache)   │    │ OIDC login → kubelogin          │
+│ go test  │   │ non-root check             │    │ kustomize set image @digest     │
+│ -race    │   │ run container, /health     │    │ server-side dry run → apply     │
+└──────────┘   │ ── main only ──            │    │ rollout status (auto-rollback)  │
+               │ OIDC login → push → digest │    │ smoke test /health + version    │
+               └────────────────────────────┘    └─────────────────────────────────┘
+```
+
+| Trigger | What runs |
+|---|---|
+| Pull request | test + build + container smoke test. **No Azure login, no push, no deploy.** |
+| Push to `main` / manual | everything, ending in a verified deploy to `dev` |
+
+### Pipeline design decisions
+
+- **Build once, promote the digest:** the image is built and tested in the
+  runner, then pushed; the deploy uses `image@sha256:…`, so exactly the
+  tested bytes reach the cluster.
+- **Caching:** Go module/build cache via `setup-go`, Docker layer cache via
+  BuildKit's `type=gha` backend, plus cache mounts inside the Dockerfile.
+- **Secret handling:** there are **no secrets** in the repository or in
+  GitHub. The workflow exchanges a GitHub OIDC token for an Azure token
+  (federated credential on a user-assigned identity). ACR access uses a
+  short-lived token from `az acr login`; kubectl uses Entra ID through
+  `kubelogin`. All IDs are stored as non-secret repository **variables**.
+- **Least privilege:** the workflow defaults to `contents: read`; only the
+  build and deploy jobs request `id-token: write`.
+- **Reusability:** deployment is a reusable workflow parameterised by
+  environment, so test/prod is one more `uses:` block with its own GitHub
+  environment protection rules (required reviewers, branch restrictions).
+- **Validation, not just "apply succeeded":**
+  - the container is started in CI and `/health` is checked;
+  - the image is checked to not run as root;
+  - `kubectl apply --dry-run=server` catches admission errors (for example
+    Pod Security) before changing anything;
+  - `rollout status` waits for ready pods and **rolls back automatically** if
+    the rollout fails;
+  - a smoke test through the Service confirms `/health` reports the **new
+    version**, so a rollout that silently kept old pods is caught.
+- **Safe re-runs:** `kubectl apply` is declarative, deployments are
+  serialised per environment with `concurrency`, and re-running a workflow
+  redeploys the same digest.
+
+### Kubernetes manifests (`k8s/base`)
+
+Kustomize base with a Deployment (2 replicas, `maxUnavailable: 0`, readiness
+and liveness probes on `/health`, memory limit, no CPU limit to avoid
+throttling) and a **ClusterIP** Service. The pod already meets the
+namespace's Pod Security `restricted` profile (non-root, read-only root
+filesystem, all capabilities dropped, seccomp `RuntimeDefault`, no service
+account token).
 
 ## Assumptions
 
@@ -165,3 +221,10 @@ _To do._
 
 - Base images are pinned by tag, not digest; Dependabot or Renovate should pin
   and update digests.
+- GitHub Actions are pinned by major version tag, not commit SHA.
+- Only a `dev` environment is wired up; test/prod would be extra calls of
+  the reusable deploy workflow.
+- No ingress: the app is reachable only inside the cluster (validated through
+  `kubectl port-forward`).
+- No infrastructure pipeline: Terraform is applied manually by an admin (see
+  Part 2 for why).
