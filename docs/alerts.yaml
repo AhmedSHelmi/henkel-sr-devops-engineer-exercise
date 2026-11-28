@@ -1,0 +1,294 @@
+# Alerting rules for the EKS frontend → AKS backend → Azure PostgreSQL app.
+# Format: Prometheus Operator PrometheusRule (also loadable by the Mimir /
+# Prometheus ruler; the `spec.groups` content is plain Prometheus rule syntax).
+#
+# Conventions (see docs/observability.md):
+#   - HTTP metrics follow OpenTelemetry semantic conventions, exported to
+#     Prometheus as http_server_request_duration_seconds_{bucket,count,sum}
+#     with labels: service, http_route, http_request_method, http_response_status_code
+#   - SLOs (30-day window):
+#       availability: 99.9% of requests are not 5xx       -> error budget 0.001
+#       latency:      99%   of requests complete < 500 ms -> error budget 0.01
+#   - severity=page   -> on-call is paged (user impact now, burns budget fast)
+#     severity=ticket -> work-hours ticket (slow burn or a leading indicator)
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: platform-exercise-slo
+  labels:
+    app.kubernetes.io/part-of: platform-exercise
+spec:
+  groups:
+    # -------------------------------------------------------------------------
+    # Recording rules: SLI ratios over the windows the burn-rate alerts need.
+    # Health checks are excluded so probes cannot inflate success.
+    # -------------------------------------------------------------------------
+    - name: slo-sli-recordings
+      interval: 30s
+      rules:
+        - record: slo:requests:rate5m
+          expr: sum by (service) (rate(http_server_request_duration_seconds_count{http_route!="/health"}[5m]))
+        - record: slo:requests:rate1h
+          expr: sum by (service) (rate(http_server_request_duration_seconds_count{http_route!="/health"}[1h]))
+
+        # Error ratio = 5xx / all
+        - record: slo:sli_error:ratio_rate5m
+          expr: sum by (service) (rate(http_server_request_duration_seconds_count{http_route!="/health",http_response_status_code=~"5.."}[5m])) / sum by (service) (rate(http_server_request_duration_seconds_count{http_route!="/health"}[5m]))
+        - record: slo:sli_error:ratio_rate30m
+          expr: sum by (service) (rate(http_server_request_duration_seconds_count{http_route!="/health",http_response_status_code=~"5.."}[30m])) / sum by (service) (rate(http_server_request_duration_seconds_count{http_route!="/health"}[30m]))
+        - record: slo:sli_error:ratio_rate1h
+          expr: sum by (service) (rate(http_server_request_duration_seconds_count{http_route!="/health",http_response_status_code=~"5.."}[1h])) / sum by (service) (rate(http_server_request_duration_seconds_count{http_route!="/health"}[1h]))
+        - record: slo:sli_error:ratio_rate2h
+          expr: sum by (service) (rate(http_server_request_duration_seconds_count{http_route!="/health",http_response_status_code=~"5.."}[2h])) / sum by (service) (rate(http_server_request_duration_seconds_count{http_route!="/health"}[2h]))
+        - record: slo:sli_error:ratio_rate6h
+          expr: sum by (service) (rate(http_server_request_duration_seconds_count{http_route!="/health",http_response_status_code=~"5.."}[6h])) / sum by (service) (rate(http_server_request_duration_seconds_count{http_route!="/health"}[6h]))
+        - record: slo:sli_error:ratio_rate1d
+          expr: sum by (service) (rate(http_server_request_duration_seconds_count{http_route!="/health",http_response_status_code=~"5.."}[1d])) / sum by (service) (rate(http_server_request_duration_seconds_count{http_route!="/health"}[1d]))
+        - record: slo:sli_error:ratio_rate3d
+          expr: sum by (service) (rate(http_server_request_duration_seconds_count{http_route!="/health",http_response_status_code=~"5.."}[3d])) / sum by (service) (rate(http_server_request_duration_seconds_count{http_route!="/health"}[3d]))
+
+        # Slow ratio = 1 - (requests under 500 ms / all). 0.5 s is a default
+        # OTel histogram boundary, so the SLI is exact, not interpolated.
+        - record: slo:sli_slow:ratio_rate5m
+          expr: 1 - (sum by (service) (rate(http_server_request_duration_seconds_bucket{http_route!="/health",le="0.5"}[5m])) / sum by (service) (rate(http_server_request_duration_seconds_count{http_route!="/health"}[5m])))
+        - record: slo:sli_slow:ratio_rate30m
+          expr: 1 - (sum by (service) (rate(http_server_request_duration_seconds_bucket{http_route!="/health",le="0.5"}[30m])) / sum by (service) (rate(http_server_request_duration_seconds_count{http_route!="/health"}[30m])))
+        - record: slo:sli_slow:ratio_rate1h
+          expr: 1 - (sum by (service) (rate(http_server_request_duration_seconds_bucket{http_route!="/health",le="0.5"}[1h])) / sum by (service) (rate(http_server_request_duration_seconds_count{http_route!="/health"}[1h])))
+        - record: slo:sli_slow:ratio_rate2h
+          expr: 1 - (sum by (service) (rate(http_server_request_duration_seconds_bucket{http_route!="/health",le="0.5"}[2h])) / sum by (service) (rate(http_server_request_duration_seconds_count{http_route!="/health"}[2h])))
+        - record: slo:sli_slow:ratio_rate6h
+          expr: 1 - (sum by (service) (rate(http_server_request_duration_seconds_bucket{http_route!="/health",le="0.5"}[6h])) / sum by (service) (rate(http_server_request_duration_seconds_count{http_route!="/health"}[6h])))
+        - record: slo:sli_slow:ratio_rate1d
+          expr: 1 - (sum by (service) (rate(http_server_request_duration_seconds_bucket{http_route!="/health",le="0.5"}[1d])) / sum by (service) (rate(http_server_request_duration_seconds_count{http_route!="/health"}[1d])))
+        - record: slo:sli_slow:ratio_rate3d
+          expr: 1 - (sum by (service) (rate(http_server_request_duration_seconds_bucket{http_route!="/health",le="0.5"}[3d])) / sum by (service) (rate(http_server_request_duration_seconds_count{http_route!="/health"}[3d])))
+
+    # -------------------------------------------------------------------------
+    # Error rate: multi-window, multi-burn-rate (Google SRE Workbook, ch. 5).
+    # Long window = is it significant? Short window = is it still happening?
+    # The traffic guard stops 1 failed request out of 3 from paging at night.
+    # -------------------------------------------------------------------------
+    - name: slo-error-rate
+      rules:
+        - alert: ErrorBudgetBurnFast
+          # 14.4x burn: 2% of the 30-day budget gone in 1 hour.
+          expr: |
+            (
+              slo:sli_error:ratio_rate1h > (14.4 * 0.001)
+              and slo:sli_error:ratio_rate5m > (14.4 * 0.001)
+            )
+            and on (service) slo:requests:rate5m > 0.1
+          labels:
+            severity: page
+            slo: availability
+          annotations:
+            summary: "{{ $labels.service }}: high 5xx rate, error budget burning 14x too fast"
+            description: "5xx ratio over 1h is {{ $value | humanizePercentage }} (SLO allows 0.1%). At this rate the 30-day budget is gone in ~2 days."
+            runbook_url: https://runbooks.example.com/platform-exercise/error-budget-burn
+            dashboard_url: https://grafana.example.com/d/app-observability?var-service={{ $labels.service }}
+
+        - alert: ErrorBudgetBurnMedium
+          # 6x burn: 5% of the budget gone in 6 hours.
+          expr: |
+            (
+              slo:sli_error:ratio_rate6h > (6 * 0.001)
+              and slo:sli_error:ratio_rate30m > (6 * 0.001)
+            )
+            and on (service) slo:requests:rate5m > 0.1
+          labels:
+            severity: page
+            slo: availability
+          annotations:
+            summary: "{{ $labels.service }}: sustained 5xx rate, error budget burning 6x too fast"
+            description: "5xx ratio over 6h is {{ $value | humanizePercentage }}. Typical of intermittent failures."
+            runbook_url: https://runbooks.example.com/platform-exercise/error-budget-burn
+
+        - alert: ErrorBudgetBurnSlow
+          # 3x over a day / 1x over 3 days: no emergency, but will miss the SLO.
+          expr: |
+            (
+              slo:sli_error:ratio_rate1d > (3 * 0.001)
+              and slo:sli_error:ratio_rate2h > (3 * 0.001)
+            )
+            or
+            (
+              slo:sli_error:ratio_rate3d > (1 * 0.001)
+              and slo:sli_error:ratio_rate6h > (1 * 0.001)
+            )
+          labels:
+            severity: ticket
+            slo: availability
+          annotations:
+            summary: "{{ $labels.service }}: error budget on track to be exhausted"
+            runbook_url: https://runbooks.example.com/platform-exercise/error-budget-burn
+
+    # -------------------------------------------------------------------------
+    # Latency: same burn-rate model on the "slower than 500 ms" ratio.
+    # -------------------------------------------------------------------------
+    - name: slo-latency
+      rules:
+        - alert: LatencyBudgetBurnFast
+          expr: |
+            (
+              slo:sli_slow:ratio_rate1h > (14.4 * 0.01)
+              and slo:sli_slow:ratio_rate5m > (14.4 * 0.01)
+            )
+            and on (service) slo:requests:rate5m > 0.1
+          labels:
+            severity: page
+            slo: latency
+          annotations:
+            summary: "{{ $labels.service }}: {{ $value | humanizePercentage }} of requests slower than 500 ms"
+            description: "Latency SLO allows 1% slower than 500 ms. Check the cross-cloud hop, DB pool and CPU throttling panels first."
+            runbook_url: https://runbooks.example.com/platform-exercise/latency
+
+        - alert: LatencyBudgetBurnMedium
+          expr: |
+            (
+              slo:sli_slow:ratio_rate6h > (6 * 0.01)
+              and slo:sli_slow:ratio_rate30m > (6 * 0.01)
+            )
+            and on (service) slo:requests:rate5m > 0.1
+          labels:
+            severity: page
+            slo: latency
+          annotations:
+            summary: "{{ $labels.service }}: recurring latency spikes burning the latency budget 6x too fast"
+            runbook_url: https://runbooks.example.com/platform-exercise/latency
+
+        - alert: LatencyBudgetBurnSlow
+          expr: |
+            (
+              slo:sli_slow:ratio_rate1d > (3 * 0.01)
+              and slo:sli_slow:ratio_rate2h > (3 * 0.01)
+            )
+            or
+            (
+              slo:sli_slow:ratio_rate3d > (1 * 0.01)
+              and slo:sli_slow:ratio_rate6h > (1 * 0.01)
+            )
+          labels:
+            severity: ticket
+            slo: latency
+          annotations:
+            summary: "{{ $labels.service }}: latency budget on track to be exhausted"
+            runbook_url: https://runbooks.example.com/platform-exercise/latency
+
+    # -------------------------------------------------------------------------
+    # Availability: synthetic probes catch "down" even with zero user traffic,
+    # and the cross-cloud probe separates network problems from app problems.
+    # Probes: blackbox exporter, every 30 s, job="blackbox".
+    #   probe="corp-to-frontend"  corporate network → internal ALB /health
+    #   probe="eks-to-backend"    EKS → TGW → DX/ER → firewall → ILB /health
+    # -------------------------------------------------------------------------
+    - name: availability
+      rules:
+        - alert: EndpointDown
+          expr: avg by (probe, instance) (avg_over_time(probe_success{job="blackbox"}[5m])) < 0.5
+          for: 3m
+          labels:
+            severity: page
+          annotations:
+            summary: "{{ $labels.probe }}: synthetic check failing ({{ $labels.instance }})"
+            description: "More than half of the probes failed for 3+ minutes. If only eks-to-backend fails while backend SLIs look fine, suspect the cross-cloud path or DNS forwarding."
+            runbook_url: https://runbooks.example.com/platform-exercise/endpoint-down
+
+        - alert: NoTrafficOrMetrics
+          # Silence is not success: catches a broken collector or a dead entry point.
+          expr: absent(slo:requests:rate5m{service="backend-api"}) or slo:requests:rate5m{service="backend-api"} == 0
+          for: 15m
+          labels:
+            severity: ticket
+          annotations:
+            summary: "backend-api has reported no requests for 15 minutes"
+            runbook_url: https://runbooks.example.com/platform-exercise/no-telemetry
+
+        - alert: CrossCloudLatencyHigh
+          # Same-metro baseline is a few ms; sustained >50 ms suggests failover
+          # to the VPN path or congestion on DX/ER.
+          expr: quantile_over_time(0.9, probe_duration_seconds{job="blackbox",probe="eks-to-backend"}[10m]) > 0.05
+          for: 10m
+          labels:
+            severity: ticket
+          annotations:
+            summary: "Cross-cloud p90 probe latency {{ $value | humanizeDuration }} (baseline < 10 ms)"
+            description: "Check DX/ER BGP state (traffic may be on the VPN backup), Azure Firewall latency and throughput."
+            runbook_url: https://runbooks.example.com/platform-exercise/cross-cloud-latency
+
+    # -------------------------------------------------------------------------
+    # Saturation / leading indicators: tickets, not pages. They explain *why*
+    # an SLO alert fired and often warn before users notice.
+    # -------------------------------------------------------------------------
+    - name: saturation
+      rules:
+        - alert: ContainerCPUThrottling
+          # Throttling is a classic cause of p99 latency spikes at low average CPU.
+          expr: |
+            sum by (namespace, pod, container) (rate(container_cpu_cfs_throttled_periods_total{container!=""}[5m]))
+              /
+            sum by (namespace, pod, container) (rate(container_cpu_cfs_periods_total{container!=""}[5m]))
+              > 0.25
+          for: 15m
+          labels:
+            severity: ticket
+          annotations:
+            summary: "{{ $labels.namespace }}/{{ $labels.pod }} ({{ $labels.container }}) throttled {{ $value | humanizePercentage }} of CPU periods"
+            runbook_url: https://runbooks.example.com/platform-exercise/cpu-throttling
+
+        - alert: MemoryNearLimit
+          expr: |
+            max by (namespace, pod, container) (container_memory_working_set_bytes{container!=""})
+              /
+            max by (namespace, pod, container) (kube_pod_container_resource_limits{resource="memory"})
+              > 0.9
+          for: 10m
+          labels:
+            severity: ticket
+          annotations:
+            summary: "{{ $labels.namespace }}/{{ $labels.pod }} at {{ $value | humanizePercentage }} of its memory limit (OOM kill risk)"
+
+        - alert: PodRestartingFrequently
+          expr: increase(kube_pod_container_status_restarts_total[30m]) > 3
+          labels:
+            severity: ticket
+          annotations:
+            summary: "{{ $labels.namespace }}/{{ $labels.pod }} restarted {{ $value }} times in 30 minutes"
+            description: "Restarts cause intermittent 5xx and latency during readiness gaps. Check last termination reason (OOMKilled, liveness failure)."
+
+        - alert: DBConnectionPoolSaturated
+          # OTel semconv: db.client.connection.count{state} / db.client.connection.max
+          expr: |
+            sum by (service, db_client_connection_pool_name) (db_client_connection_count{db_client_connection_state="used"})
+              /
+            sum by (service, db_client_connection_pool_name) (db_client_connection_max)
+              > 0.8
+          for: 10m
+          labels:
+            severity: ticket
+          annotations:
+            summary: "{{ $labels.service }}: DB connection pool {{ $value | humanizePercentage }} used"
+            description: "A full pool makes requests queue for a connection: shows up as latency spikes, then timeouts (5xx)."
+
+        - alert: PostgresConnectionsHigh
+          # postgres_exporter running in AKS, reaching the server over its private endpoint.
+          expr: sum by (server) (pg_stat_activity_count) / max by (server) (pg_settings_max_connections) > 0.8
+          for: 10m
+          labels:
+            severity: ticket
+          annotations:
+            summary: "PostgreSQL {{ $labels.server }} at {{ $value | humanizePercentage }} of max_connections"
+
+        - alert: DNSErrorsHigh
+          # Cross-cloud names depend on resolver forwarding; failures look like
+          # intermittent connection errors in the app.
+          expr: |
+            sum by (cluster) (rate(coredns_dns_responses_total{rcode=~"SERVFAIL|REFUSED"}[5m]))
+              /
+            sum by (cluster) (rate(coredns_dns_responses_total[5m]))
+              > 0.01
+          for: 10m
+          labels:
+            severity: ticket
+          annotations:
+            summary: "{{ $labels.cluster }}: {{ $value | humanizePercentage }} of DNS responses are SERVFAIL/REFUSED"
