@@ -24,6 +24,7 @@ multi-cloud network design and an observability design.
 
 **Start here:** [`docs/RUN.md`](RUN.md) (step-by-step run guide) ·
 [`docs/TESTING.md`](TESTING.md) (tests and evidence) ·
+[`docs/REFERENCES.md`](REFERENCES.md) (documentation used, per step) ·
 [`docs/SOLUTION.md`](SOLUTION.md) (all four sections in one document).
 
 ### Repository layout
@@ -39,6 +40,7 @@ multi-cloud network design and an observability design.
 └── docs/
     ├── RUN.md            # step-by-step run guide (start here)
     ├── TESTING.md        # tests that produce every evidence file
+    ├── REFERENCES.md     # documentation links per step (network in depth)
     ├── evidence/         # test outputs (created by TESTING.md)
     ├── SOLUTION.md       # all four sections in one file (generated)
     ├── network-design.md # Section 3
