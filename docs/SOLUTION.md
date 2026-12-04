@@ -82,7 +82,7 @@ them (`docs/network-diagram.png`, rendered with `mermaid-cli`).
 
 | Item | Value |
 |---|---|
-| Language | Go 1.24, standard library only (no third-party dependencies) |
+| Language | Go 1.27, standard library only (no third-party dependencies) |
 | Endpoints | `GET /health` → `{"status":"ok","version":"<sha>"}`, `GET /` → hello |
 | Port | `8080` (overridable with `PORT`) |
 | Logging | JSON to stdout (`log/slog`), ready for log collection |
@@ -890,6 +890,9 @@ The full rules are in the appendix and in [`alerts.yaml`](alerts.yaml).
 
 ### Known limitations / missing improvements
 
+- Problems hit during the work and how they were resolved are logged in
+  [`docs/ATTEMPTS.md`](ATTEMPTS.md).
+
 - Base images are pinned by tag, not digest (Dependabot keeps the tags
   current; digest pinning is a follow-up, see Security).
 - Only a `dev` environment is wired up; test/prod would be extra calls of
@@ -927,7 +930,7 @@ little money (one small AKS node), so finish with step 11.
 | Tool | Version | Used for |
 |---|---|---|
 | Git | any | clone, commit hash for the image version |
-| Go | 1.24+ | tests, govulncheck |
+| Go | 1.27+ | tests, govulncheck |
 | Docker (with BuildKit) | 24+ | image build |
 | Azure CLI (`az`) | 2.60+ | login, bootstrap |
 | Terraform | 1.9+ | infrastructure |
@@ -1669,7 +1672,7 @@ func main() {
 
 # ---- Build stage -----------------------------------------------------------
 # Pin by tag here for readability; in CI, Dependabot/Renovate can pin digests.
-FROM golang:1.24-alpine AS build
+FROM golang:1.27-alpine AS build
 WORKDIR /src
 
 # Copy dependency manifests first so this layer is cached until they change.

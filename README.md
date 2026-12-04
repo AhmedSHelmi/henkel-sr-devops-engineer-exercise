@@ -64,7 +64,7 @@ them (`docs/network-diagram.png`, rendered with `mermaid-cli`).
 
 | Item | Value |
 |---|---|
-| Language | Go 1.24, standard library only (no third-party dependencies) |
+| Language | Go 1.27, standard library only (no third-party dependencies) |
 | Endpoints | `GET /health` → `{"status":"ok","version":"<sha>"}`, `GET /` → hello |
 | Port | `8080` (overridable with `PORT`) |
 | Logging | JSON to stdout (`log/slog`), ready for log collection |
@@ -374,6 +374,9 @@ honest evidence, documented attempts) and the reusable skills are in
   satisfied with plan output and pipeline logs as evidence.
 
 ## Known limitations / missing improvements
+
+- Problems hit during the work and how they were resolved are logged in
+  [`docs/ATTEMPTS.md`](docs/ATTEMPTS.md).
 
 - Base images are pinned by tag, not digest (Dependabot keeps the tags
   current; digest pinning is a follow-up, see Security).
